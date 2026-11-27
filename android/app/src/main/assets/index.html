@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
+<script>try{var t=JSON.parse(localStorage.getItem("kh_theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="icon" href="icons/icon-192.png">
+<title>Kharcha</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#0f766e;--accent-soft:#ccfbf1;--danger:#dc2626;--warn:#b45309;--warn-soft:#fef3c7;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0b0f14;--card:#151b23;--text:#e5e7eb;--muted:#9ca3af;--line:#263040;--accent:#2dd4bf;--accent-soft:#134e4a;--danger:#f87171;--warn:#fbbf24;--warn-soft:#3a2e0b;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(76px + var(--sab,0px))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + var(--sat,0px)) 16px 8px;max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:24px;margin:0;letter-spacing:-.3px}
+main{max-width:560px;margin:0 auto;padding:0 16px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .l{font-size:12px;color:var(--muted)}
+.big{font-size:34px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.monthnav{display:flex;align-items:center;gap:6px}
+.monthnav button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px}
+.monthnav span{min-width:92px;text-align:center;font-weight:600}
+.catbar{margin:8px 0}.catbar .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.track{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.fill{height:100%;border-radius:6px}
+.daily{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:6px}
+.daily div{flex:1;background:var(--accent);opacity:.85;border-radius:3px 3px 0 0;min-height:2px}
+.daily div.today{opacity:1;outline:2px solid var(--text);outline-offset:-1px}
+.daily div.zero{background:var(--line)}
+.dlabels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+.tx{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.tx:first-child{border-top:0}
+.tx .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;flex:none}
+.tx .mid{flex:1;min-width:0}.tx .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:4px}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600;margin:14px 2px 6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 11px;border-radius:999px;font-size:13.5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .chip.on{color:#04201d}
+.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.catgrid button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:11px;padding:8px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.catgrid button .e{font-size:20px}
+.sms{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:8px;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:11px;padding:11px 14px;font:inherit;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
+:root[data-theme="dark"] .btn{color:#04201d}
+.btn.ghost{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn.full{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btns .btn{flex:1}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.empty .e{font-size:36px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:var(--sab,0px);z-index:10}
+nav.tabs button{flex:1;background:none;border:0;padding:8px 0 9px;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;font-family:inherit}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+nav.tabs .i{font-size:21px;line-height:1.1}
+.badge{position:absolute;top:3px;left:54%;background:var(--danger);color:#fff;border-radius:9px;font-size:10px;font-weight:700;padding:1px 5px;min-width:17px}
+.badge:empty{display:none}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--sab,0px));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+.check input{width:auto}
+.toast{position:fixed;left:50%;bottom:calc(86px + var(--sab,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.search{margin-bottom:8px}
+.result{font-size:13px;margin-top:10px}
+.result div{padding:3px 0}
+
+/* ---------- Android look ---------- */
+html,body{font-family:Roboto,"Google Sans",system-ui,sans-serif}
+header h1{font-size:26px;font-weight:700;letter-spacing:-.4px}
+.card{border:0;border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 2px 8px rgba(16,24,40,.06)}
+:root[data-theme="dark"] .card{box-shadow:none;border:1px solid var(--line)}
+.card h2{letter-spacing:.6px}
+.hero{background:linear-gradient(135deg,#0f766e 0%,#0d9488 55%,#14b8a6 100%);color:#fff;border:0!important;box-shadow:0 6px 18px rgba(13,148,136,.28)}
+.hero .muted{color:rgba(255,255,255,.85)}
+.hero .big{font-size:38px}
+.hero .grid3{gap:8px}
+.hero .stat{background:rgba(255,255,255,.15);border-radius:14px;padding:9px 10px}
+.hero .stat .v{font-size:18px}.hero .stat .l{color:rgba(255,255,255,.85)}
+.btn{border-radius:14px;padding:12px 16px}
+.btn.ghost{background:var(--card)}
+.monthnav button{border-radius:12px;border:0;background:var(--card);box-shadow:0 1px 3px rgba(16,24,40,.1)}
+input,select,textarea{border-radius:12px}
+nav.tabs{border-top:0;box-shadow:0 -2px 12px rgba(16,24,40,.07);padding:4px 2px var(--sab,0px)}
+nav.tabs button{font-size:11.5px;padding:6px 0 8px;gap:3px}
+nav.tabs .i{font-size:19px;padding:3px 16px;border-radius:16px;transition:background .2s}
+nav.tabs button.on .i{background:var(--accent-soft)}
+.badge{left:58%;top:2px}
+.tx .ic{border-radius:14px}
+.sheet{border-radius:24px 24px 0 0}
+.toast{border-radius:14px;bottom:calc(84px + var(--sab,0px))}
+/* segmented 1 / 3 / 6 months */
+.seg{display:flex;background:var(--bg);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;color:var(--text);font:inherit;font-weight:600;padding:9px 0;border-radius:11px}
+.seg button.on{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .seg button.on{color:#04201d}
+.wchip{display:inline-flex;align-items:center;gap:4px;margin:0 6px 6px 0;padding:6px 6px 6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--text);font-size:14px;font-weight:500}
+.wchip button{border:0;background:none;color:var(--muted);font-size:15px;padding:0 6px}
+.schip{display:inline-block;margin:0 6px 6px 0;padding:6px 11px;border-radius:999px;border:1px dashed var(--line);background:none;color:var(--muted);font:inherit;font-size:13.5px}
+.startcard{background:var(--accent-soft);border:0!important;box-shadow:none}
+.scanline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 4px 12px}
+.miss{font-size:12.5px;background:var(--bg);border-radius:12px;padding:9px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.miss b{color:var(--muted);font-weight:600;display:block;font-size:11.5px;margin-bottom:2px}
+.perm{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:9px 11px;border-radius:12px;margin-bottom:10px}
+.perm.ok{background:var(--accent-soft)}.perm.no{background:var(--warn-soft);color:var(--warn)}
+/* first-run intro */
+.intro{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;display:none;padding:calc(28px + var(--sat,0px)) 22px calc(24px + var(--sab,0px))}
+.intro.on{display:block}
+.intro .wrap{max-width:520px;margin:0 auto}
+.intro .logo{width:72px;height:72px;border-radius:20px;display:block;box-shadow:0 6px 18px rgba(13,148,136,.3)}
+.intro h1{font-size:30px;margin:18px 0 4px;letter-spacing:-.5px}
+.intro .lead{font-size:16px;color:var(--muted);margin:0 0 18px}
+.intro .pt{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px}
+.intro .pt .e{font-size:22px;width:40px;height:40px;flex:none;border-radius:12px;background:var(--card);display:grid;place-items:center}
+.intro .pt > div > b{display:block}
+.intro .steps{background:var(--card);border-radius:18px;padding:14px 16px;margin:18px 0}
+.intro .steps ol{margin:6px 0 0;padding-left:20px}.intro .steps li{margin:6px 0}
+
+/* ---------- Dark theme: deep navy + black (default) ---------- */
+:root[data-theme="dark"]{--bg:#05080f;--card:#0c1322;--text:#e6ebf5;--muted:#8a96ae;--line:#1b2640;--accent:#4f8cff;--accent-soft:#14244a;--danger:#f87171;--warn:#fbbf24;--warn-soft:#2a2210;color-scheme:dark}
+:root[data-theme="dark"] .card{border:1px solid #141e33;box-shadow:0 1px 0 rgba(255,255,255,.02) inset}
+:root[data-theme="dark"] .hero{background:radial-gradient(120% 140% at 100% 0%,#2563eb 0%,#1e3a8a 45%,#0b1636 100%);border:1px solid #1e3a8a!important;box-shadow:0 10px 30px rgba(37,99,235,.25)}
+:root[data-theme="dark"] .btn,:root[data-theme="dark"] .chip.on,:root[data-theme="dark"] .seg button.on{color:#fff}
+:root[data-theme="dark"] .btn{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+:root[data-theme="dark"] .btn.ghost{background:var(--card);color:var(--text)}
+:root[data-theme="dark"] .btn.danger{background:transparent;color:var(--danger)}
+:root[data-theme="dark"] .seg button.on{background:#2563eb}
+:root[data-theme="dark"] .monthnav button{background:var(--card);border:1px solid var(--line);box-shadow:none}
+:root[data-theme="dark"] nav.tabs{background:#070c18;box-shadow:0 -1px 0 #141e33}
+:root[data-theme="dark"] nav.tabs button.on{color:#7aa7ff}
+:root[data-theme="dark"] .daily div{background:#4f8cff}
+:root[data-theme="dark"] .daily div.zero{background:var(--line)}
+:root[data-theme="dark"] .intro .logo{box-shadow:0 8px 24px rgba(37,99,235,.35)}
+:root[data-theme="dark"] .startcard{background:linear-gradient(135deg,#14244a,#0f1a33)}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#070c18}
+:root[data-theme="dark"] a{color:#7aa7ff}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Kharcha</h1>
+  <div class="monthnav" id="monthnav">
+    <button id="prevM" aria-label="Previous month">‹</button>
+    <span id="monthLabel"></span>
+    <button id="nextM" aria-label="Next month">›</button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view on" id="v-home">
+    <div class="card hero">
+      <div class="muted small">Spent this month</div>
+      <div class="big" id="mTotal">₹0</div>
+      <div class="grid3" style="margin-top:12px">
+        <div class="stat"><div class="v" id="tToday">₹0</div><div class="l">Today</div></div>
+        <div class="stat"><div class="v" id="tAvg">₹0</div><div class="l">Avg / day</div></div>
+        <div class="stat"><div class="v" id="tCount">0</div><div class="l">Payments</div></div>
+      </div>
+    </div>
+    <div class="scanline small muted" id="scanLine" style="display:none">
+      <span id="scanText"></span><button class="btn ghost" id="scanNowHome" style="padding:6px 12px;font-size:13px">📩 Check SMS</button>
+    </div>
+    <div class="card startcard" id="startCard" style="display:none;cursor:pointer">
+      <div class="row between"><div><b>📩 Read your bank SMS</b><div class="small muted" style="margin-top:2px">Go to <b>Settings</b>, add the words your bank uses, then tap <b>Scan</b>.</div></div><div style="font-size:22px">›</div></div>
+    </div>
+    <div class="card" id="reviewNudge" style="display:none;background:var(--warn-soft);border-color:transparent;cursor:pointer">
+      <div class="row between"><div><b id="nudgeText"></b><div class="small muted">Tap to choose a category</div></div><div style="font-size:22px">›</div></div>
+    </div>
+    <div class="card"><h2>Every day</h2><div class="daily" id="daily"></div><div class="dlabels" id="dlabels"></div></div>
+    <div class="card"><h2>By category</h2><div id="cats"></div></div>
+    <div class="card"><h2>Recent</h2><div id="recent"></div></div>
+  </section>
+
+  <!-- LIST -->
+  <section class="view" id="v-list">
+    <input class="search" id="search" type="search" placeholder="Search shop, note, amount…">
+    <div class="chips" id="filterChips"></div>
+    <div id="list"></div>
+  </section>
+
+  <!-- REVIEW -->
+  <section class="view" id="v-review">
+    <p class="muted small" style="margin:0 0 10px">These payments came in, but the app wasn't sure which category they belong to. Pick one — it'll remember the shop next time.</p>
+    <div id="reviewList"></div>
+  </section>
+
+  <!-- ADD -->
+  <section class="view" id="v-add">
+    <div class="card">
+      <h2>Add expense by hand</h2>
+      <p class="small muted" style="margin:-4px 0 4px">Cash, credit card, or anything the SMS didn't catch.</p>
+      <div class="two">
+        <div><label>Amount (₹)</label><input id="mAmt" type="number" inputmode="decimal" placeholder="0"></div>
+        <div><label>Date</label><input id="mDate" type="date"></div>
+      </div>
+      <label>What for</label><input id="mName" placeholder="e.g. Auto rickshaw, chai">
+      <div class="two">
+        <div><label>Category</label><select id="mCat"></select></div>
+        <div><label>Paid with</label><select id="mVia"><option>Cash</option><option>Credit card</option><option>Debit card</option><option>UPI</option><option>Net banking</option><option>Other</option></select></div>
+      </div>
+      <button class="btn full" style="margin-top:12px" id="mAdd">Add expense</button>
+    </div>
+
+    <div class="card">
+      <h2>Paste a bank SMS</h2>
+      <textarea id="smsInput" placeholder="Copy a message from your SMS app and paste it here. Separate several messages with a blank line."></textarea>
+      <div class="btns">
+        <button class="btn" id="readSms">Read messages</button>
+        <button class="btn ghost" id="sampleSms">Try sample</button>
+      </div>
+      <div class="result" id="smsResult"></div>
+    </div>
+
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings">
+    <div class="card">
+      <h2>📩 Read my bank SMS</h2>
+      <div id="permLine"></div>
+      <label style="margin-top:0">1. Words your bank uses for money going out</label>
+      <p class="small muted" style="margin:0 0 8px">Open your Messages app and look at a bank SMS. Add the word it uses (like <i>debited</i>, <i>spent</i> or <i>sent</i>). Only messages with these words are read.</p>
+      <div id="wordChips"></div>
+      <div class="row" style="margin-top:4px">
+        <input id="newWord" placeholder="Add a word, e.g. debited" autocapitalize="off" autocorrect="off" maxlength="30">
+        <button class="btn" id="addWord" style="flex:none">Add</button>
+      </div>
+      <div class="small muted" style="margin:10px 0 6px">Suggestions — tap to add:</div>
+      <div id="wordSuggest"></div>
+      <label>2. How far back to read</label>
+      <div class="seg" id="monthsSeg"><button data-m="1">1 month</button><button data-m="3">3 months</button><button data-m="6">6 months</button></div>
+      <button class="btn full" style="margin-top:14px" id="scanBtn">🔍 Scan messages</button>
+      <p class="small muted" style="margin:8px 0 0">Already-added payments are skipped, so you can scan again any time — for example after adding a new word.</p>
+      <div class="result" id="scanResult"></div>
+      <div id="missList"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎨 Appearance</h2>
+      <div class="seg" id="themeSeg"><button data-t="dark">🌙 Dark</button><button data-t="light">☀️ Light</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Categories</h2>
+      <div id="catManager"></div>
+      <div class="row" style="margin-top:6px">
+        <input id="newCatEmoji" placeholder="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Emoji">
+        <input id="newCatName" placeholder="New category, e.g. Health" maxlength="24">
+      </div>
+      <button class="btn full" style="margin-top:8px" id="newCatAdd">Add category</button>
+      <p class="small muted" style="margin:8px 0 0">Categories you add can be deleted with ✕. Their payments move to Others.</p>
+    </div>
+
+    <div class="card">
+      <h2>Backup (CSV)</h2>
+      <p class="small muted" style="margin:0 0 4px">Your data lives only on this phone. Export a CSV now and then to keep a backup, or to open in Excel / Google Sheets.</p>
+      <div class="btns">
+        <button class="btn ghost" id="exportCsv">⬆️ Export CSV</button>
+        <label class="btn ghost" style="margin:0">⬇️ Import CSV<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
+      </div>
+      <div class="btns"><button class="btn danger" id="clearAll">Delete all data</button></div>
+    </div>
+
+    <div class="card">
+      <h2>About</h2>
+      <p class="small muted" style="margin:0 0 8px">🔒 Kharcha has no internet access. Your messages and expenses never leave this phone.</p>
+      <div class="btns"><button class="btn ghost" id="showIntro">📖 How it works</button></div>
+      <div class="small muted" style="margin-top:10px" id="appVersion"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-v="home" class="on"><span class="i">🏠</span>Home</button>
+  <button data-v="list"><span class="i">📋</span>All</button>
+  <button data-v="review"><span class="i">❓</span>Review<span class="badge" id="badge"></span></button>
+  <button data-v="add"><span class="i">➕</span>Add</button>
+  <button data-v="settings"><span class="i">⚙️</span>Settings</button>
+</nav>
+
+<!-- Edit sheet -->
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>Edit payment</h3><button class="btn ghost" id="sClose" style="padding:6px 10px">✕</button></div>
+    <div class="two">
+      <div><label>Amount (₹)</label><input id="sAmt" type="number" inputmode="decimal"></div>
+      <div><label>Category</label><select id="sCat"></select></div>
+    </div>
+    <label>Paid to</label><input id="sName">
+    <div class="two">
+      <div><label>Date</label><input id="sDate" type="date"></div>
+      <div><label>Time</label><input id="sTime" type="time"></div>
+    </div>
+    <div class="two">
+      <div><label>Paid with</label><select id="sVia"></select></div>
+      <div><label>Note</label><input id="sNote" placeholder="Optional"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="sRemember" checked> Always use this category for this shop</label>
+    <div class="sms" id="sRaw"></div>
+    <div class="btns">
+      <button class="btn danger" id="sDel">Delete</button>
+      <button class="btn" id="sSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="intro" id="intro">
+  <div class="wrap">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1>Kharcha</h1>
+    <p class="lead">Your private expense tracker. It reads your bank SMS and keeps a list of where your money went.</p>
+    <div class="pt"><span class="e">📩</span><div><b>Reads bank SMS</b><span class="small muted">Messages like “Rs 250 debited…” or “spent on your card…” become expenses automatically.</span></div></div>
+    <div class="pt"><span class="e">🗂️</span><div><b>Sorts them for you</b><span class="small muted">Food, Shopping, Travel, Bills… When it isn’t sure, it asks once in <b>Review</b> and remembers the shop.</span></div></div>
+    <div class="pt"><span class="e">✏️</span><div><b>You stay in control</b><span class="small muted">Edit or delete anything, add cash spends by hand, make your own categories.</span></div></div>
+    <div class="pt"><span class="e">🔒</span><div><b>Stays on this phone</b><span class="small muted">No account, no internet, no server. Back up to a CSV file whenever you like.</span></div></div>
+    <div class="steps"><b>How to start</b>
+      <ol class="small">
+        <li>Open your <b>Messages</b> app and see which word your bank uses: <i>debited</i>, <i>spent</i>, <i>sent</i>…</li>
+        <li>In Kharcha, go to <b>⚙️ Settings</b> and add those words.</li>
+        <li>Choose <b>1, 3 or 6 months</b> and tap <b>Scan messages</b>. Allow SMS access when asked.</li>
+      </ol>
+    </div>
+    <button class="btn full" id="introDone">Got it — let’s start</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Setup ---------- */
+const DEFAULT_CATS = [
+  {id:'Food', e:'🍔', c:'#f59e0b'},
+  {id:'Shopping', e:'🛍️', c:'#ec4899'},
+  {id:'Travel', e:'🚕', c:'#3b82f6'},
+  {id:'Bills', e:'💡', c:'#8b5cf6'},
+  {id:'Investment', e:'📈', c:'#10b981'},
+  {id:'Rent', e:'🏠', c:'#ef4444'},
+  {id:'Others', e:'📦', c:'#6b7280'},
+];
+let CATS = [], CAT = {};   // filled by refreshCats() once storage is loaded
+const PALETTE = ['#0ea5e9','#f97316','#14b8a6','#a855f7','#84cc16','#e11d48','#eab308','#6366f1','#22c55e','#f43f5e'];
+const UNSURE = {id:'Review', e:'❓', c:'#d97706'};
+
+// Shop-name keywords → category. Edit freely.
+const KEYWORDS = {
+  Food: ['swiggy','zomato','bakery','bakers','cafe','café','restaurant','dhaba','dominos','pizza','kfc','mcdonald','burger','starbucks','chai','tea','coffee','juice','sweets','biryani','kitchen','food','eat','blinkit','zepto','instamart','bigbasket','dunzo','grocer','canteen','mess'],
+  Shopping: ['amazon','flipkart','myntra','ajio','meesho','nykaa','dmart','d mart','reliance','trends','mall','store','mart','decathlon','croma','ikea','lifestyle','zudio','westside','tata cliq','shop'],
+  Travel: ['uber','ola','rapido','irctc','redbus','makemytrip','goibibo','yatra','ixigo','indigo','air india','akasa','vistara','metro','petrol','fuel','hpcl','bpcl','iocl','indian oil','indianoil','shell','fastag','parking','toll','cab','taxi'],
+  Bills: ['airtel','jio','vodafone','bsnl','electricity','electric','power','bescom','msedcl','tneb','tata power','adani','gas','broadband','wifi','recharge','netflix','spotify','hotstar','prime video','youtube','apple.com','google play','insurance','lic','policy','emi','loan','bill','cred','water'],
+  Investment: ['zerodha','groww','upstox','kuvera','indmoney','angel one','angelone','paytm money','coin','sip','mutual','mf','nps','ppf','bse','nse','clearing','stocks','smallcase','etmoney'],
+  Rent: ['rent','nobroker','landlord','housing','pg','hostel','society','maintenance'],
+};
+
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('Could not save — storage blocked'); } },
+};
+let txns = store.get('kh_txns', []);
+let rules = store.get('kh_rules', {});   // shopKey → category (learned from you)
+let customCats = store.get('kh_cats', []); // categories you added: [{id, e, c}]
+let deleted = store.get('kh_deleted', []);  // ids you deleted — a rescan won't add them back
+const save = () => { store.set('kh_txns', txns); store.set('kh_rules', rules); store.set('kh_cats', customCats); };
+
+function refreshCats(){
+  // "Others" always stays last
+  const others = DEFAULT_CATS.find(c => c.id === 'Others');
+  CATS = [...DEFAULT_CATS.filter(c => c !== others), ...customCats, others];
+  CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+  if (typeof fillCatSelects === 'function') fillCatSelects();
+}
+function addCategory(name, emoji){
+  name = (name || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  if (!name) return null;
+  name = name.charAt(0).toUpperCase() + name.slice(1);
+  const existing = CATS.find(c => c.id.toLowerCase() === name.toLowerCase());
+  if (existing) return existing.id;
+  customCats.push({id: name, e: (emoji || '').trim() || '🏷️', c: PALETTE[customCats.length % PALETTE.length]});
+  save(); refreshCats();
+  return name;
+}
+function deleteCategory(id){
+  customCats = customCats.filter(c => c.id !== id);
+  txns.forEach(t => { if (t.category === id) t.category = 'Others'; });
+  for (const k in rules) if (rules[k] === id) delete rules[k];
+  save(); refreshCats();
+}
+function askNewCategory(){
+  const name = prompt('New category name (e.g. Health, Gifts, Education):');
+  if (!name || !name.trim()) return null;
+  const emoji = prompt('Pick an emoji for it (optional):', '🏷️');
+  return addCategory(name, emoji);
+}
+refreshCats();
+
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+let viewMonth = todayISO().slice(0, 7);
+let currentView = 'home', listFilter = 'All', editingId = null;
+
+const inr = v => '₹' + Number(v || 0).toLocaleString('en-IN', {maximumFractionDigits: v % 1 ? 2 : 0});
+const shopKey = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const titleCase = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+
+/* ---------- SMS reader ---------- */
+const MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const yr = s => s.length === 2 ? 2000 + +s : +s;
+function mkDate(y, m, d){ if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 2000 && y < 2100)) return null; return `${y}-${pad(m)}-${pad(d)}`; }
+
+function parseDate(t){
+  let m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/); if (m) return mkDate(+m[1], +m[2], +m[3]);
+  m = t.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/); if (m) return mkDate(yr(m[3]), +m[2], +m[1]);
+  m = t.match(/\b(\d{1,2})[-\s]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\s,']*(\d{4}|\d{2})?\b/i);
+  if (m) return mkDate(m[3] ? yr(m[3]) : new Date().getFullYear(), MONTHS[m[2].toLowerCase()], +m[1]);
+  return null;
+}
+function parseTime(t){
+  const m = t.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?\b/i); if (!m) return '';
+  let h = +m[1]; const ap = (m[3] || '').toLowerCase();
+  if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+  return h < 24 ? `${pad(h)}:${m[2]}` : '';
+}
+function parseAmount(t){
+  const clean = t.replace(/(?:avl|avail(?:able)?|clear|total)?\.?\s*(?:bal(?:ance)?|lmt|limit)\.?\s*(?:is|:)?\s*(?:rs\.?|inr|₹)?\s*-?[\d,]+(?:\.\d+)?/gi, ' ');
+  const m = clean.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i)
+         || clean.match(/(?:debited|spent|sent|paid|withdrawn|deducted)\s+(?:by|for|of|with)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (!m) return null;
+  const v = parseFloat(m[1].replace(/,/g, ''));
+  return v > 0 ? v : null;
+}
+function cleanShop(s){
+  if (!s) return '';
+  s = s.trim();
+  if (s.includes('@')) s = s.split('@')[0];
+  s = s.replace(/[._]+/g, ' ').replace(/\s+(upi|ref|on|via)$/i, '').replace(/\s+/g, ' ').trim();
+  return s.length > 1 ? titleCase(s) : '';
+}
+function parseShop(t){
+  let m = t.match(/;\s*([a-z][\w .&'@-]{1,40}?)\s+credited/i);
+  if (m) return cleanShop(m[1]);
+  const stop = "(?=\\s+(?:on|via|upi|ref|refno|avl|avail|bal|thru|through|from|using|txn|is|not|for|dated|with)\\b|\\s*[,;:(|]|\\.\\s|\\.$|\\s+-|$)";
+  const re = new RegExp("\\b(?:trf to|transfer(?:red)? to|paid to|sent to|towards|to|at)\\s+(?!your\\b|you\\b|a\\/c\\b|ac\\b|acct\\b|account\\b)(?:vpa\\s+|m\\/s\\.?\\s*)?([a-z][\\w .&'@-]{1,40}?)" + stop, 'i');
+  m = t.match(re); if (m) return cleanShop(m[1]);
+  m = t.match(/\b([a-z0-9._-]{3,})@[a-z]{2,}\b/i); if (m) return cleanShop(m[1]);
+  m = t.match(/\binfo[:\s]+([a-z][\w .&'-]{1,40}?)(?=\s*[.,;]|$)/i); if (m) return cleanShop(m[1]);
+  return '';
+}
+function parseType(low){
+  if (/auto\s?pay|mandate|\bnach\b|\becs\b|standing instruction|\bsi\b|recurring|subscription/.test(low)) return 'AutoPay';
+  if (/\batm\b|withdrawn|cash withdrawal/.test(low)) return 'ATM';
+  if (/\bcard\b|\bpos\b/.test(low)) return 'Card';
+  if (/\bupi\b|\bvpa\b|@ok|@ybl|@paytm|@axl|@ibl/.test(low)) return 'UPI';
+  if (/\bneft\b|\bimps\b|\brtgs\b/.test(low)) return 'Transfer';
+  return 'Bank';
+}
+// Shop names: loose match ("swiggyinstamart" contains "swiggy").
+// Whole SMS text: whole words only, so "credit card" doesn't match "cred".
+function hasWord(text, w, whole){
+  if (whole) return new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(text);
+  return (' ' + text + ' ').includes(w.length <= 3 ? ' ' + w + ' ' : w);
+}
+function guessCategory(shop, low){
+  const key = shopKey(shop);
+  if (key && rules[key]) return rules[key];
+  const s = (shop || '').toLowerCase().replace(/[^a-z0-9.@ ]/g, ' ');
+  for (const [cat, words] of Object.entries(KEYWORDS)) if (words.some(w => hasWord(s, w))) return cat;
+  const lw = low.replace(/[^a-z0-9.@ ]/g, ' ');
+  for (const cat of ['Investment', 'Rent', 'Bills']) if (KEYWORDS[cat].some(w => hasWord(lw, w, true))) return cat;
+  return null;
+}
+
+// Returns {txn} for a debit, or {skip: reason}
+function parseSMS(raw){
+  const t = raw.replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const low = t.toLowerCase();
+  if (/\botp\b|one[\s-]time password|verification code/.test(low)) return {skip: 'OTP message'};
+  if (/will be (debited|deducted|charged)|is due|due on|due date|scheduled|upcoming|reminder/.test(low)) return {skip: 'Upcoming / reminder (not paid yet)'};
+  const strongDebit = /\b(debited|spent|sent|withdrawn|deducted|charged|used for|used at)\b/.test(low) || customWordHit(low);
+  const anyDebit = strongDebit || /\b(debit|paid|purchase|txn of|transaction of)\b/.test(low);
+  if (!anyDebit) return {skip: /\b(credited|received|deposited|refund)/.test(low) ? 'Money received (credit)' : 'Not a debit message'};
+  if (/\b(credited|received|deposited|refunded)\b/.test(low) && !strongDebit) return {skip: 'Money received (credit)'};
+  const amount = parseAmount(t);
+  if (!amount) return {skip: 'Could not find the amount'};
+  const shop = parseShop(t) || 'Unknown';
+  const refM = t.match(/(?:ref(?:erence)?\s*(?:no\.?|num(?:ber)?)?|upi(?:\s*ref)?|rrn|txn(?:\s*id)?)[\s:.#-]*([0-9]{6,})/i);
+  const ref = refM ? refM[1] : '';
+  const category = guessCategory(shop === 'Unknown' ? '' : shop, low);
+  return { txn: {
+    id: ref ? 'r' + ref + '_' + amount : 'h' + hash(low),
+    amount, shop, ref,
+    date: parseDate(t) || todayISO(),
+    time: parseTime(t),
+    type: parseType(low),
+    category, needsReview: !category,
+    note: '', raw: raw.trim(), source: 'sms', added: Date.now(),
+  }};
+}
+
+// A line that on its own looks like a full payment SMS (money word + amount).
+const START_RE = /\b(debited|spent|sent|withdrawn|deducted|credited)\b/i;
+const AMT_RE = /(?:rs\.?|inr|₹)\s*[\d,]+|(?:debited|spent|sent)\s+(?:by|for|of|with)?\s*[\d,]+/i;
+function splitMessages(text){
+  const chunks = text.replace(/\r/g, '').split(/\n\s*-{3,}\s*\n|\n\s*\n|^\s*-{3,}\s*$/m)
+    .map(s => s.replace(/^\s*-{3,}\s*$/gm, '').trim()).filter(Boolean);
+  // If several SMS ended up on back-to-back lines (no separator), split them apart.
+  // Multi-line SMS (e.g. "Sent Rs.40 / From A/C / To SHOP / On date") stay together,
+  // because only their first line has both a money word and an amount.
+  const out = [];
+  for (const chunk of chunks){
+    let cur = [], curHasStart = false;
+    for (const line of chunk.split('\n')){
+      const isStart = START_RE.test(line) && AMT_RE.test(line);
+      if (isStart && curHasStart){ out.push(cur.join('\n').trim()); cur = []; curHasStart = false; }
+      cur.push(line); if (isStart) curHasStart = true;
+    }
+    if (cur.join('').trim()) out.push(cur.join('\n').trim());
+  }
+  return out;
+}
+function addFromText(text){
+  const res = {added: [], dup: 0, skipped: []};
+  const ids = new Set(txns.map(x => x.id));
+  const seen = {};   // same SMS text appearing twice in one file = two real payments
+  for (const msg of splitMessages(text)){
+    const p = parseSMS(msg); if (!p) continue;
+    if (p.skip){ res.skipped.push({msg, why: p.skip}); continue; }
+    // Same bank ref number = same payment (e.g. two Shortcut words both saved this SMS).
+    // Same text with no ref = could be two real identical payments, so count each one.
+    if (!p.txn.ref){ const n = seen[p.txn.id] = (seen[p.txn.id] || 0) + 1; if (n > 1) p.txn.id += '_' + n; }
+    if (ids.has(p.txn.id)){ res.dup++; continue; }
+    ids.add(p.txn.id); txns.push(p.txn); res.added.push(p.txn);
+  }
+  save(); render();
+  return res;
+}
+function resultHTML(r){
+  const rev = r.added.filter(x => x.needsReview).length;
+  let h = `<div>✅ <b>${r.added.length}</b> payment${r.added.length === 1 ? '' : 's'} added${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  if (r.dup) h += `<div class="muted">↩️ ${r.dup} already added before — skipped</div>`;
+  for (const s of r.skipped) h += `<div class="muted">⏭️ Skipped (${esc(s.why)}): ${esc(s.msg.replace(/\s+/g, ' ').slice(0, 60))}…</div>`;
+  return h;
+}
+
+/* ---------- Rendering ---------- */
+function monthTx(){ return txns.filter(x => x.date.startsWith(viewMonth)); }
+function sortTx(a){ return a.sort((x, y) => (y.date + (y.time || '')).localeCompare(x.date + (x.time || '')) || y.added - x.added); }
+function catOf(x){ return x.needsReview ? UNSURE : (CAT[x.category] || CAT.Others); }
+function txRow(x, showDate){
+  const c = catOf(x);
+  const d = new Date(x.date + 'T00:00');
+  const when = (showDate ? d.toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}) : '') + (x.time ? (showDate ? ' · ' : '') + x.time : '');
+  return `<div class="tx" data-id="${esc(x.id)}">
+    <div class="ic" style="background:${c.c}22">${c.e}</div>
+    <div class="mid"><div class="name">${esc(x.shop)}</div>
+      <div class="small muted">${esc(when || '')}${when ? ' ' : ''}<span class="tag">${esc(x.type)}</span>${x.needsReview ? '<span class="tag warn">pick category</span>' : `<span class="tag">${esc(x.category)}</span>`}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
+    <div class="amt">${inr(x.amount)}</div></div>`;
+}
+
+function renderHome(){
+  const mt = monthTx();
+  const total = mt.reduce((s, x) => s + x.amount, 0);
+  const [y, m] = viewMonth.split('-').map(Number);
+  const daysIn = new Date(y, m, 0).getDate();
+  const isCur = viewMonth === todayISO().slice(0, 7);
+  const elapsed = isCur ? new Date().getDate() : daysIn;
+  $('#mTotal').textContent = inr(total);
+  $('#tToday').textContent = inr(txns.filter(x => x.date === todayISO()).reduce((s, x) => s + x.amount, 0));
+  $('#tAvg').textContent = inr(Math.round(total / Math.max(1, elapsed)));
+  $('#tCount').textContent = mt.length;
+
+  const perDay = Array(daysIn).fill(0);
+  mt.forEach(x => perDay[+x.date.slice(8, 10) - 1] += x.amount);
+  const max = Math.max(...perDay, 1);
+  const tday = isCur ? new Date().getDate() : -1;
+  $('#daily').innerHTML = perDay.map((v, i) => `<div class="${v ? '' : 'zero'} ${i + 1 === tday ? 'today' : ''}" style="height:${v ? Math.max(4, v / max * 100) : 2}%" title="${i + 1}: ${inr(v)}"></div>`).join('');
+  $('#dlabels').innerHTML = [1, 8, 15, 22, daysIn].map(d => `<span>${d}</span>`).join('');
+
+  const byCat = {};
+  mt.forEach(x => { const k = x.needsReview ? 'Review' : x.category; byCat[k] = (byCat[k] || 0) + x.amount; });
+  const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  $('#cats').innerHTML = rows.length ? rows.map(([k, v]) => {
+    const c = k === 'Review' ? {...UNSURE, id: 'Not sorted yet'} : CAT[k] || CAT.Others;
+    return `<div class="catbar"><div class="top"><span>${c.e} ${esc(c.id)}</span><span><b>${inr(v)}</b> <span class="muted small">${Math.round(v / total * 100)}%</span></span></div><div class="track"><div class="fill" style="width:${v / total * 100}%;background:${c.c}"></div></div></div>`;
+  }).join('') : '<div class="empty"><div class="e">🌱</div>No spending this month yet.<br>Go to <b>⚙️ Settings</b> and scan your bank SMS.</div>';
+
+  const rec = sortTx([...mt]).slice(0, 5);
+  $('#recent').innerHTML = rec.length ? rec.map(x => txRow(x, true)).join('') : '<div class="muted small">Nothing yet.</div>';
+
+  const pending = txns.filter(x => x.needsReview).length;
+  $('#reviewNudge').style.display = pending ? 'block' : 'none';
+  $('#nudgeText').textContent = `❓ ${pending} payment${pending === 1 ? '' : 's'} need${pending === 1 ? 's' : ''} a category`;
+}
+
+function renderList(){
+  const q = $('#search').value.trim().toLowerCase();
+  $('#filterChips').innerHTML = ['All', ...CATS.map(c => c.id)].map(id => `<button class="chip ${listFilter === id ? 'on' : ''}" data-f="${id}">${id === 'All' ? 'All' : CAT[id].e + ' ' + id}</button>`).join('');
+  let a = monthTx().filter(x => listFilter === 'All' || x.category === listFilter);
+  if (q) a = a.filter(x => (x.shop + ' ' + x.note + ' ' + x.amount + ' ' + (x.category || '') + ' ' + x.type).toLowerCase().includes(q));
+  sortTx(a);
+  if (!a.length){ $('#list').innerHTML = '<div class="empty"><div class="e">🔍</div>No payments here for this month.</div>'; return; }
+  const groups = {};
+  a.forEach(x => (groups[x.date] = groups[x.date] || []).push(x));
+  $('#list').innerHTML = Object.entries(groups).map(([d, xs]) => {
+    const label = d === todayISO() ? 'Today' : new Date(d + 'T00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'});
+    return `<div class="dayhead"><span>${label}</span><span>${inr(xs.reduce((s, x) => s + x.amount, 0))}</span></div><div class="card" style="padding:4px 14px">${xs.map(x => txRow(x, false)).join('')}</div>`;
+  }).join('');
+}
+
+function renderReview(){
+  const a = sortTx(txns.filter(x => x.needsReview));
+  $('#badge').textContent = a.length || '';
+  if (!a.length){ $('#reviewList').innerHTML = '<div class="empty"><div class="e">🎉</div>All sorted! Nothing to review.</div>'; return; }
+  $('#reviewList').innerHTML = a.map(x => `<div class="card" data-rid="${esc(x.id)}">
+    <div class="row between"><div><div style="font-weight:700;font-size:17px">${esc(x.shop)}</div>
+    <div class="small muted">${new Date(x.date + 'T00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'})}${x.time ? ' · ' + x.time : ''} · ${esc(x.type)}</div></div>
+    <div style="font-weight:800;font-size:19px">${inr(x.amount)}</div></div>
+    <div class="small" style="margin-top:8px">Which category is this?</div>
+    <div class="catgrid">${CATS.map(c => `<button data-pick="${c.id}"><span class="e">${c.e}</span>${c.id}</button>`).join('')}<button data-new="1"><span class="e">➕</span>New</button><button data-edit="1"><span class="e">✏️</span>Edit</button></div>
+    ${x.raw ? `<div class="sms">${esc(x.raw)}</div>` : ''}
+  </div>`).join('');
+}
+
+function render(){
+  const [y, m] = viewMonth.split('-').map(Number);
+  $('#monthLabel').textContent = new Date(y, m - 1, 1).toLocaleDateString('en-IN', {month: 'short', year: 'numeric'});
+  $('#monthnav').style.visibility = (currentView === 'home' || currentView === 'list') ? 'visible' : 'hidden';
+  $('#title').textContent = {home: 'Kharcha', list: 'All payments', review: 'Review', add: 'Add expense', settings: 'Settings'}[currentView];
+  renderHome(); renderList(); renderReview(); renderCatManager(); if (typeof renderScan === 'function') renderScan();
+}
+
+/* ---------- Actions ---------- */
+function setCategory(id, cat, remember){
+  const x = txns.find(t => t.id === id); if (!x) return;
+  x.category = cat; x.needsReview = false;
+  const key = shopKey(x.shop);
+  if (remember && key && key !== 'unknown'){
+    rules[key] = cat;
+    txns.forEach(t => { if (t.needsReview && shopKey(t.shop) === key){ t.category = cat; t.needsReview = false; } });
+  }
+}
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
+
+function openSheet(id){
+  const x = txns.find(t => t.id === id); if (!x) return;
+  editingId = id;
+  $('#sAmt').value = x.amount; $('#sName').value = x.shop; $('#sDate').value = x.date; $('#sTime').value = x.time || '';
+  $('#sNote').value = x.note || ''; $('#sCat').value = x.category || 'Others';
+  const via = $('#sVia'); via.innerHTML = ['Cash','Credit card','Debit card','UPI','Card','AutoPay','ATM','Transfer','Net banking','Bank','Other'].map(o => `<option>${o}</option>`).join('');
+  if (![...via.options].some(o => o.value === x.type)) via.add(new Option(x.type, x.type));
+  via.value = x.type;
+  $('#sRaw').textContent = x.raw || 'Added by hand'; $('#sRaw').style.display = 'block';
+  $('#sheetBg').classList.add('on');
+}
+function closeSheet(){ $('#sheetBg').classList.remove('on'); editingId = null; }
+
+/* ---------- CSV ---------- */
+const COLS = ['date', 'time', 'amount', 'shop', 'category', 'type', 'note', 'ref', 'source', 'raw', 'id'];
+const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function toCSV(){ return [COLS.join(','), ...sortTx([...txns]).map(x => COLS.map(c => csvCell(c === 'category' && x.needsReview ? '' : x[c])).join(','))].join('\n'); }
+function parseCSV(text){
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){ if (ch === '"'){ if (text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ','){ row.push(cell); cell = ''; }
+    else if (ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+/* ---------- Events ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+  currentView = b.dataset.v;
+  document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + currentView));
+  window.scrollTo(0, 0); render();
+});
+const go = v => document.querySelector(`nav.tabs button[data-v="${v}"]`).click();
+$('#reviewNudge').onclick = () => go('review');
+function shiftMonth(n){ const [y, m] = viewMonth.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); viewMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); }
+$('#prevM').onclick = () => shiftMonth(-1);
+$('#nextM').onclick = () => shiftMonth(1);
+$('#search').oninput = renderList;
+$('#filterChips').onclick = e => { const b = e.target.closest('[data-f]'); if (b){ listFilter = b.dataset.f; renderList(); } };
+document.body.addEventListener('click', e => { const r = e.target.closest('.tx'); if (r) openSheet(r.dataset.id); });
+$('#reviewList').onclick = e => {
+  const card = e.target.closest('[data-rid]'); if (!card) return;
+  const p = e.target.closest('[data-pick]');
+  if (p){ setCategory(card.dataset.rid, p.dataset.pick, true); save(); render(); toast(`Saved as ${p.dataset.pick} — will remember this shop`); }
+  else if (e.target.closest('[data-new]')){
+    const id = askNewCategory(); if (!id) return;
+    setCategory(card.dataset.rid, id, true); save(); render(); toast(`Saved as ${id} — will remember this shop`);
+  }
+  else if (e.target.closest('[data-edit]')) openSheet(card.dataset.rid);
+};
+
+$('#readSms').onclick = () => {
+  const v = $('#smsInput').value; if (!v.trim()) return toast('Paste a message first');
+  $('#smsResult').innerHTML = resultHTML(addFromText(v)); $('#smsInput').value = '';
+};
+$('#sampleSms').onclick = () => {
+  const t = new Date(), y = t.getFullYear() % 100, mo = pad(t.getMonth() + 1), d = n => pad(Math.max(1, t.getDate() - n));
+  const mon = t.toLocaleString('en', {month: 'short'});
+  $('#smsInput').value = [
+    `A/c XX1234 debited Rs 40.00 on ${d(0)}-${mo}-${y} to ABC BAKERY UPI Ref 633012345678. Avl Bal Rs 5,000.00`,
+    `Sent Rs.349.00\nFrom Bank A/C *1234\nTo SWIGGY\nOn ${d(1)}/${mo}/${y}\nRef 633098765432\nNot You? Call 1800-000-000`,
+    `Rs 499.00 spent on your card XX5678 at AMAZON on ${d(2)}-${mo}-${y} 10:42. Avl Lmt Rs 45,000`,
+    `A/c XX1234 debited Rs 1,250.00 on ${d(3)}-${mo}-${y} to UBER INDIA UPI Ref 633077778888`,
+    `Your A/c XX1234 debited for Rs 2,000.00 on 05-${mon}-${y}; ZERODHA MF credited. UPI:633011112222. AutoPay mandate executed.`,
+    `Rs 15,000.00 debited from A/c XX1234 on 01-${mo}-${y} to VPA landlord.rent@okicici UPI Ref 633000001111`,
+    `A/c XX1234 debited Rs 260.00 on ${d(0)}-${mo}-${y} to RAJESH KUMAR UPI Ref 633055556666. Avl Bal Rs 4,740.00`,
+    `A/c XX1234 credited Rs 50,000.00 on 01-${mo}-${y} by NEFT from EMPLOYER PVT LTD. Avl Bal Rs 60,000`,
+    `123456 is your OTP for txn of Rs 500 at FLIPKART. Do not share it with anyone.`,
+    `Rs 649.00 will be debited from A/c XX1234 on 28-${mo}-${y} towards NETFLIX AutoPay mandate.`,
+  ].join('\n\n');
+  toast('Sample loaded — tap “Read messages”');
+};
+function fillCatSelects(){
+  for (const sel of [$('#mCat'), $('#sCat')]){
+    const keep = sel.value;
+    sel.innerHTML = '';
+    CATS.forEach(c => sel.add(new Option(c.e + ' ' + c.id, c.id)));
+    sel.add(new Option('➕ New category…', '__new'));
+    if (CAT[keep]) sel.value = keep;
+  }
+}
+fillCatSelects();
+// Picking "➕ New category…" in a dropdown asks for the name, then selects it.
+for (const sel of [$('#mCat'), $('#sCat')]){
+  sel.addEventListener('change', () => {
+    if (sel.value !== '__new') return;
+    const id = askNewCategory();
+    sel.value = id || 'Others';
+    if (id){ render(); toast(`Category “${id}” added`); }
+  });
+}
+function renderCatManager(){
+  $('#catManager').innerHTML = CATS.map(c => {
+    const custom = customCats.some(x => x.id === c.id);
+    return `<span class="chip" style="display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0">${c.e} ${esc(c.id)}${custom ? ` <button data-delcat="${esc(c.id)}" aria-label="Delete ${esc(c.id)}" style="border:0;background:none;color:var(--danger);font-size:15px;padding:0 0 0 2px">✕</button>` : ''}</span>`;
+  }).join('');
+}
+$('#catManager').onclick = e => {
+  const b = e.target.closest('[data-delcat]'); if (!b) return;
+  const id = b.dataset.delcat;
+  const n = txns.filter(t => t.category === id).length;
+  if (!confirm(`Delete category “${id}”?${n ? ` Its ${n} payment${n === 1 ? '' : 's'} will move to Others.` : ''}`)) return;
+  deleteCategory(id); render(); toast(`Deleted “${id}”`);
+};
+$('#newCatAdd').onclick = () => {
+  const name = $('#newCatName').value;
+  if (!name.trim()) return toast('Type a category name');
+  const exists = CATS.some(c => c.id.toLowerCase() === name.trim().toLowerCase());
+  const id = addCategory(name, $('#newCatEmoji').value);
+  $('#newCatName').value = ''; $('#newCatEmoji').value = '';
+  render(); toast(exists ? `“${id}” already exists` : `Category “${id}” added`);
+};
+$('#mDate').value = todayISO();
+$('#mAdd').onclick = () => {
+  const amount = parseFloat($('#mAmt').value);
+  if (!(amount > 0)) return toast('Enter an amount');
+  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now()});
+  save(); render(); $('#mAmt').value = ''; $('#mName').value = ''; toast('Expense added');
+};
+
+$('#sClose').onclick = closeSheet;
+$('#sheetBg').onclick = e => { if (e.target.id === 'sheetBg') closeSheet(); };
+$('#sSave').onclick = () => {
+  const x = txns.find(t => t.id === editingId); if (!x) return;
+  const amt = parseFloat($('#sAmt').value); if (amt > 0) x.amount = amt;
+  x.shop = $('#sName').value.trim() || x.shop; x.date = $('#sDate').value || x.date; x.time = $('#sTime').value; x.note = $('#sNote').value.trim(); x.type = $('#sVia').value || x.type;
+  setCategory(x.id, $('#sCat').value, $('#sRemember').checked);
+  save(); closeSheet(); render(); toast('Saved');
+};
+$('#sDel').onclick = () => {
+  if (!confirm('Delete this payment?')) return;
+  deleted.push(editingId); store.set('kh_deleted', deleted.slice(-3000));
+  txns = txns.filter(t => t.id !== editingId); save(); closeSheet(); render(); toast('Deleted');
+};
+
+$('#exportCsv').onclick = async () => {
+  const name = `kharcha-${todayISO()}.csv`;
+  if (window.KharchaAndroid){ KharchaAndroid.shareFile(name, 'text/csv', toCSV()); return; }
+  const blob = new Blob([toCSV()], {type: 'text/csv'});
+  const file = new File([blob], name, {type: 'text/csv'});
+  try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: name}); return; } } catch(e){ if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#importCsv').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rows = parseCSV(await f.text()); e.target.value = '';
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  if (!head.includes('amount') || !head.includes('date')) return toast('Not a Kharcha CSV (needs date & amount columns)');
+  const ids = new Set(txns.map(x => x.id)); let n = 0;
+  for (const r of rows){
+    const o = Object.fromEntries(head.map((h, i) => [h, r[i] ?? '']));
+    const amount = parseFloat(o.amount); if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(o.date)) continue;
+    const id = o.id || 'c' + hash(o.date + amount + o.shop + o.raw);
+    if (ids.has(id)) continue; ids.add(id);
+    const cat = CAT[o.category] ? o.category : (o.category.trim() ? addCategory(o.category) : null);
+    txns.push({id, amount, date: o.date, time: o.time, shop: o.shop || 'Unknown', category: cat, needsReview: !cat, type: o.type || 'Bank', note: o.note, ref: o.ref, source: o.source || 'csv', raw: o.raw, added: Date.now()});
+    n++;
+  }
+  save(); render(); toast(`Imported ${n} payment${n === 1 ? '' : 's'}`);
+};
+$('#clearAll').onclick = () => {
+  if (!confirm('Delete ALL payments and learned categories from this phone? Export a CSV first if you want a backup.')) return;
+  txns = []; rules = {}; deleted = []; store.set('kh_deleted', []); save(); render(); toast('All data deleted');
+};
+
+render();
+/* ---------- Android: read bank SMS from the phone's inbox ---------- */
+var androidReady = false;   // render() runs before this part of the page has loaded
+const AND = window.KharchaAndroid || null;
+const DEFAULT_WORDS = ['debited', 'spent', 'sent'];
+const SUGGEST_WORDS = ['debited', 'spent', 'sent', 'paid', 'withdrawn', 'deducted', 'charged', 'debit', 'purchase', 'transferred', 'used at'];
+const BUILTIN_WORDS = ['debited', 'spent', 'sent', 'withdrawn', 'deducted', 'charged', 'used for', 'used at', 'debit', 'paid', 'purchase', 'txn of', 'transaction of'];
+let words = store.get('kh_words', DEFAULT_WORDS);
+let scanInfo = store.get('kh_scan', null);          // {last: time of last scan}
+let scanMonths = store.get('kh_scan_months', 3);
+let scanning = false, pendingScan = null, missed = [];
+
+const escRe = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+const wordRe = w => new RegExp('(^|[^a-z0-9])' + escRe(w.toLowerCase()) + '($|[^a-z0-9])', 'i');
+const hasAnyWord = t => words.some(w => wordRe(w).test(t));
+// A word you added yourself (not one the app already knows) also means "money went out".
+function customWordHit(low){ return words.some(w => !BUILTIN_WORDS.includes(w) && wordRe(w).test(low)); }
+
+function smsWhen(ms){
+  const d = new Date(ms);
+  return {date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+}
+function addFromInbox(list){
+  const res = {added: [], dup: 0, skipped: [], missed: []};
+  const ids = new Set([...txns.map(x => x.id), ...deleted]);
+  for (const m of list){
+    const body = (m.body || '').trim(); if (!body) continue;
+    if (!hasAnyWord(body)){
+      // Only show "missed" messages that could be spending — not OTPs or money received.
+      const low = body.toLowerCase();
+      const notSpend = /\botp\b|one[\s-]time password|verification code|will be (debited|deducted|charged)|due date/.test(low)
+        || (/\b(credited|received|deposited|refund(ed)?)\b/.test(low) && !/\b(debited|debit|spent|sent|paid|withdrawn|deducted)\b/.test(low));
+      if (!notSpend) res.missed.push(m);
+      continue;
+    }
+    const p = parseSMS(body); if (!p) continue;
+    if (p.skip){ res.skipped.push({msg: body, why: p.skip}); continue; }
+    const x = p.txn, at = smsWhen(m.date);
+    // Use the date written in the SMS — unless it has none, or it's far from when the SMS arrived.
+    const written = parseDate(body.replace(/\s+/g, ' '));
+    if (!written || Math.abs(new Date(written) - new Date(at.date)) > 3 * 864e5) x.date = at.date;
+    if (!x.time) x.time = at.time;
+    // No bank ref number: the SMS's own arrival time makes it unique (two equal payments stay two).
+    if (!x.ref) x.id = 'h' + hash(body.toLowerCase().replace(/\s+/g, ' ') + '|' + m.date);
+    if (ids.has(x.id)){ res.dup++; continue; }
+    ids.add(x.id); txns.push(x); res.added.push(x);
+  }
+  save(); render();
+  return res;
+}
+
+function scanInbox(since, manual){
+  if (!AND || scanning) return;
+  if (!AND.hasSmsPermission()){
+    if (manual){ pendingScan = since; AND.requestSmsPermission(); }
+    return;
+  }
+  scanning = true; renderScan();
+  setTimeout(() => {   // let "Scanning…" show first
+    try {
+      const list = JSON.parse(AND.readSms(since));
+      if (list.error) throw new Error(list.error);
+      const r = addFromInbox(list);
+      scanInfo = {last: Date.now()}; store.set('kh_scan', scanInfo);
+      if (manual){ missed = r.missed.slice(-30).reverse(); $('#scanResult').innerHTML = scanResultHTML(r, list.length); $('#missList').innerHTML = ''; }
+      const n = r.added.length;
+      if (n) toast(`✅ ${n} new payment${n === 1 ? '' : 's'} added`);
+      else if (manual) toast('All caught up — nothing new');
+    } catch(e){ toast('Could not read SMS: ' + e.message); }
+    finally { scanning = false; renderScan(); }
+  }, 60);
+}
+const scanMonthsBack = () => scanInbox(Date.now() - scanMonths * 30 * 864e5, true);
+// After the first scan, new SMS are picked up whenever the app is opened.
+const scanNew = manual => { if (scanInfo) scanInbox(scanInfo.last - 2 * 864e5, manual); };
+
+window.onSmsPermission = (ok, canAskAgain) => {
+  const since = pendingScan; pendingScan = null;
+  if (ok && since != null) scanInbox(since, true);
+  else if (!ok) $('#scanResult').innerHTML = canAskAgain === false
+    ? `<div>⚠️ SMS access is turned off for Kharcha. Turn it on in <b>App settings → Permissions → SMS → Allow</b>.</div><div class="btns"><button class="btn ghost" id="openAppSettings">Open app settings</button></div>`
+    : '<div>⚠️ Kharcha needs SMS access to read your bank messages. Tap <b>Scan messages</b> again and choose <b>Allow</b>.</div>';
+  renderScan();
+};
+
+function scanResultHTML(r, total){
+  const rev = r.added.filter(x => x.needsReview).length;
+  let h = `<div>✅ <b>${r.added.length}</b> payment${r.added.length === 1 ? '' : 's'} added${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  if (r.dup) h += `<div class="muted">↩️ ${r.dup} already in the app — skipped</div>`;
+  if (r.skipped.length) h += `<div class="muted">⏭️ ${r.skipped.length} not spending (money received, OTPs, reminders)</div>`;
+  if (!total) h += '<div class="muted">No messages with an amount were found in this period.</div>';
+  if (r.missed.length) h += `<div style="margin-top:6px">🔎 <b>${r.missed.length}</b> message${r.missed.length === 1 ? '' : 's'} with an amount didn’t have any of your words. <a href="#" id="showMissed">See them</a></div>`;
+  return h;
+}
+function renderMissed(){
+  $('#missList').innerHTML = `<p class="small muted" style="margin:10px 0 0">If any of these is a payment, find the word it uses for money going out, add it above, then scan again.</p>`
+    + missed.map(m => `<div class="miss"><b>${esc(m.from)} · ${esc(new Date(m.date).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}))}</b>${esc(m.body.slice(0, 220))}</div>`).join('');
+}
+
+function renderScan(){
+  if (!androidReady) return;
+  const perm = AND && AND.hasSmsPermission();
+  $('#permLine').innerHTML = !AND ? '<div class="perm no">This screen works in the Android app.</div>'
+    : perm ? '<div class="perm ok">✅ SMS access allowed</div>'
+    : '<div class="perm no">🔒 SMS access not given yet — you’ll be asked when you tap Scan.</div>';
+  $('#wordChips').innerHTML = words.map(w => `<span class="wchip">${esc(w)}<button data-delword="${esc(w)}" aria-label="Remove ${esc(w)}">✕</button></span>`).join('')
+    || '<div class="small muted">No words yet — add at least one.</div>';
+  $('#wordSuggest').innerHTML = SUGGEST_WORDS.filter(w => !words.includes(w)).map(w => `<button class="schip" data-addword="${esc(w)}">+ ${esc(w)}</button>`).join('')
+    || '<span class="small muted">You’ve added them all.</span>';
+  document.querySelectorAll('#monthsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.m === scanMonths));
+  const b = $('#scanBtn'); b.disabled = scanning || !words.length;
+  b.textContent = scanning ? 'Scanning…' : `🔍 Scan last ${scanMonths} month${scanMonths === 1 ? '' : 's'}`;
+  // Home
+  $('#startCard').style.display = !scanInfo && !txns.length ? 'block' : 'none';
+  $('#scanLine').style.display = scanInfo ? 'flex' : 'none';
+  if (scanInfo) $('#scanText').textContent = scanning ? 'Checking SMS…' : '📩 SMS checked ' + ago(scanInfo.last);
+}
+function addWord(w){
+  w = (w || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  if (!w) return toast('Type a word first');
+  if (w.length < 2 || !/^[a-z][a-z .\/-]*$/.test(w)) return toast('Use letters only, like “debited”');
+  if (words.includes(w)) return toast(`“${w}” is already there`);
+  words.push(w); store.set('kh_words', words); renderScan();
+  toast(`Added “${w}” — tap Scan to look again`);
+}
+function ago(t){
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+  return Math.round(h / 24) + ' days ago';
+}
+
+$('#addWord').onclick = () => { addWord($('#newWord').value); $('#newWord').value = ''; };
+$('#newWord').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#addWord').click(); } };
+$('#wordSuggest').onclick = e => { const b = e.target.closest('[data-addword]'); if (b) addWord(b.dataset.addword); };
+$('#wordChips').onclick = e => {
+  const b = e.target.closest('[data-delword]'); if (!b) return;
+  words = words.filter(w => w !== b.dataset.delword); store.set('kh_words', words); renderScan();
+};
+$('#monthsSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; scanMonths = +b.dataset.m; store.set('kh_scan_months', scanMonths); renderScan(); };
+$('#scanBtn').onclick = scanMonthsBack;
+$('#scanResult').onclick = e => {
+  if (e.target.id === 'showMissed'){ e.preventDefault(); renderMissed(); }
+  if (e.target.id === 'openAppSettings') AND.openAppSettings();
+};
+$('#scanNowHome').onclick = () => scanNew(true);
+$('#startCard').onclick = () => go('settings');
+
+/* ---------- Theme (dark by default) ---------- */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (AND && AND.setTheme) AND.setTheme(t);   // status bar icons + background behind the page
+}
+$('#themeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; store.set('kh_theme', b.dataset.t); applyTheme(b.dataset.t); };
+applyTheme(store.get('kh_theme', 'dark'));
+
+/* ---------- First-run intro ---------- */
+const showIntro = () => { $('#intro').classList.add('on'); $('#intro').scrollTop = 0; };
+$('#introDone').onclick = () => { $('#intro').classList.remove('on'); store.set('kh_intro', 1); };
+$('#showIntro').onclick = showIntro;
+if (!store.get('kh_intro', 0)) showIntro();
+
+/* ---------- Android back button & reopening ---------- */
+window.onAndroidBack = () => {
+  if ($('#intro').classList.contains('on')){ if (store.get('kh_intro', 0)){ $('#intro').classList.remove('on'); return true; } return false; }
+  if ($('#sheetBg').classList.contains('on')){ closeSheet(); return true; }
+  if (currentView !== 'home'){ go('home'); return true; }
+  return false;
+};
+window.onAndroidResume = () => { scanNew(false); renderScan(); };
+
+$('#appVersion').textContent = 'Kharcha for Android · version ' + (AND ? AND.appVersion() : '1.0');
+androidReady = true;
+renderScan();
+scanNew(false);
+setInterval(renderScan, 30 * 1000);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
