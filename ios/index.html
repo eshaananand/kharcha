@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 16px 8px;max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 16px 8px;max-width:560px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 header h1{font-size:24px;margin:0;letter-spacing:-.3px}
 main{max-width:560px;margin:0 auto;padding:0 16px}
 .view{display:none}.view.on{display:block}
@@ -47,7 +47,7 @@ main{max-width:560px;margin:0 auto;padding:0 16px}
 .tx .amt{font-weight:700;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:4px}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
-.dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600;margin:14px 2px 6px;scroll-margin-top:70px}
+.dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600;margin:14px 2px 6px;scroll-margin-top:118px}
 .day3{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .day3:first-child{border-top:0}
 .day3 .d{width:44px;height:44px;flex:none;border-radius:12px;background:var(--accent-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
@@ -76,6 +76,9 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .empty .e{font-size:36px}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 nav.tabs button{flex:1;background:none;border:0;padding:8px 0 9px;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;font-family:inherit}
+.modes{flex:0 0 100%;display:flex;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin-bottom:4px}
+.modes a{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
+.modes a.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 nav.tabs button.on{color:var(--accent);font-weight:600}
 nav.tabs .i{font-size:21px;line-height:1.1}
 .badge{position:absolute;top:3px;left:54%;background:var(--danger);color:#fff;border-radius:9px;font-size:10px;font-weight:700;padding:1px 5px;min-width:17px}
@@ -110,6 +113,7 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 </head>
 <body>
 <header>
+  <nav class="modes" aria-label="Section"><a class="on" aria-current="page">💸 Daily</a><a href="cards/">💳 Cards</a></nav>
   <h1 id="title">Kharcha</h1>
   <div class="monthnav" id="monthnav">
     <button id="prevM" aria-label="Previous month">‹</button>
@@ -202,6 +206,7 @@ nav.tabs .i{font-size:21px;line-height:1.1}
         <div><label>Category</label><select id="mCat"></select></div>
         <div><label>Paid with</label><select id="mVia"><option>Cash</option><option>Credit card</option><option>Debit card</option><option>UPI</option><option>Net banking</option><option>Other</option></select></div>
       </div>
+      <div id="mCardRow" style="display:none"><label>Which card</label><select id="mCard"></select></div>
       <button class="btn full" style="margin-top:12px" id="mAdd">Add expense</button>
     </div>
 
@@ -254,6 +259,7 @@ nav.tabs .i{font-size:21px;line-height:1.1}
       <div><label>Paid with</label><select id="sVia"></select></div>
       <div><label>Note</label><input id="sNote" placeholder="Optional"></div>
     </div>
+    <div id="sCardRow" style="display:none"><label>Which card</label><select id="sCard"></select></div>
     <label class="check"><input type="checkbox" id="sRemember" checked> Always use this category for this shop</label>
     <div class="sms" id="sRaw"></div>
     <div class="btns">
@@ -275,6 +281,7 @@ nav.tabs .i{font-size:21px;line-height:1.1}
   </div>
 </div>
 
+<script src="cards/banks.js"></script>
 <script>
 /* ---------- Setup ---------- */
 const DEFAULT_CATS = [
@@ -604,6 +611,20 @@ function setCategory(id, cat, remember){
 }
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
 
+// Credit cards are kept by the Cards side of the app (same phone storage). A payment tagged
+// with a card here shows up on that card there by itself, so nothing is typed twice.
+function cardList(){ const c = store.get('cardlens_v1', null); return c && c.cards ? Object.values(c.cards) : []; }
+function cardLabel(c){ const b = typeof bankByKey === 'function' ? bankByKey(c.bank).name : c.bank; return (c.nick || (b + (c.variant ? ' ' + c.variant : ''))) + ' ••' + c.last4; }
+function fillCardPick(row, sel, via, current){
+  const show = via === 'Credit card' || via === 'Card';
+  $(row).style.display = show ? 'block' : 'none';
+  if (!show) return;
+  const cards = cardList(), el = $(sel);
+  el.innerHTML = `<option value="">${cards.length ? 'Not one of my tracked cards' : 'Add your cards in the Cards side first'}</option>` + cards.map(c => `<option value="${esc(c.id)}">${esc(cardLabel(c))}</option>`).join('');
+  const last = store.get('kh_lastcard', '');
+  const pick = current !== undefined ? current : (cards.some(c => c.id === last) ? last : (cards.length === 1 ? cards[0].id : ''));
+  el.value = cards.some(c => c.id === pick) ? pick : '';
+}
 function openSheet(id){
   const x = txns.find(t => t.id === id); if (!x) return;
   editingId = id;
@@ -612,6 +633,7 @@ function openSheet(id){
   const via = $('#sVia'); via.innerHTML = ['Cash','Credit card','Debit card','UPI','Card','AutoPay','ATM','Transfer','Net banking','Bank','Other'].map(o => `<option>${o}</option>`).join('');
   if (![...via.options].some(o => o.value === x.type)) via.add(new Option(x.type, x.type));
   via.value = x.type;
+  fillCardPick('#sCardRow', '#sCard', x.type, x.card);
   $('#sRaw').textContent = x.raw || 'Added by hand'; $('#sRaw').style.display = 'block';
   $('#sheetBg').classList.add('on');
 }
@@ -767,11 +789,15 @@ $('#newCatAdd').onclick = () => {
   render(); toast(exists ? `“${id}” already exists` : `Category “${id}” added`);
 };
 $('#mDate').value = todayISO();
+$('#mVia').onchange = () => fillCardPick('#mCardRow', '#mCard', $('#mVia').value);
+$('#sVia').onchange = () => fillCardPick('#sCardRow', '#sCard', $('#sVia').value, (txns.find(t => t.id === editingId) || {}).card);
 $('#mAdd').onclick = () => {
   const amount = parseFloat($('#mAmt').value);
   if (!(amount > 0)) return toast('Enter an amount');
-  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now()});
-  save(); render(); $('#mAmt').value = ''; $('#mName').value = ''; toast('Expense added');
+  const onCard = $('#mVia').value === 'Credit card' ? $('#mCard').value : '';
+  if (onCard) store.set('kh_lastcard', onCard);
+  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now(), card: onCard});
+  save(); render(); $('#mAmt').value = ''; $('#mName').value = ''; toast(onCard ? 'Expense added, and to your card' : 'Expense added');
 };
 
 $('#sClose').onclick = closeSheet;
@@ -780,6 +806,7 @@ $('#sSave').onclick = () => {
   const x = txns.find(t => t.id === editingId); if (!x) return;
   const amt = parseFloat($('#sAmt').value); if (amt > 0) x.amount = amt;
   x.shop = $('#sName').value.trim() || x.shop; x.date = $('#sDate').value || x.date; x.time = $('#sTime').value; x.note = $('#sNote').value.trim(); x.type = $('#sVia').value || x.type;
+  if ($('#sCardRow').style.display !== 'none') x.card = $('#sCard').value; else if (x.card) x.card = '';
   setCategory(x.id, $('#sCat').value, $('#sRemember').checked);
   save(); closeSheet(); render(); toast('Saved');
 };
@@ -914,7 +941,7 @@ setInterval(renderSync, 30 * 1000);
 /* ---------- Updates ---------- */
 // Bump APP_VERSION with every release. When the app is opened or brought back
 // from the background it checks GitHub; if a newer version is there it reloads.
-const APP_VERSION = 10;
+const APP_VERSION = 11;
 $('#appVersion').textContent = 'Version ' + APP_VERSION;
 let swReg = null;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
