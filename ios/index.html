@@ -92,6 +92,20 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 .search{margin-bottom:8px}
 .result{font-size:13px;margin-top:10px}
 .result div{padding:3px 0}
+/* "New payments added" dialog */
+.added-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25;display:none;align-items:center;justify-content:center;padding:20px}
+.added-bg.on{display:flex}
+.added{background:var(--card);width:100%;max-width:440px;border-radius:20px;padding:18px 16px 14px;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.added .hd{text-align:center;margin-bottom:10px}
+.added .hd .e{font-size:34px;line-height:1}
+.added .hd h3{margin:6px 0 2px;font-size:19px}
+.added .list{overflow:auto;margin:0 -4px;padding:0 4px}
+.added .dh{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin:12px 2px 4px}
+.added .dh:first-child{margin-top:2px}
+.added .tx{padding:8px 0}
+.added .tot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-weight:700}
+.added .tot span:last-child{font-size:20px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -250,6 +264,16 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Shown after a manual sync / inbox file / paste adds payments -->
+<div class="added-bg" id="addedBg">
+  <div class="added" role="dialog" aria-modal="true" aria-labelledby="addedTitle">
+    <div class="hd"><div class="e">✅</div><h3 id="addedTitle"></h3><div class="small muted" id="addedSub"></div></div>
+    <div class="list" id="addedList"></div>
+    <div class="tot"><span>Total added</span><span id="addedTotal"></span></div>
+    <div class="btns"><button class="btn ghost" id="addedReview" style="display:none"></button><button class="btn" id="addedOk">OK</button></div>
+  </div>
+</div>
 
 <script>
 /* ---------- Setup ---------- */
@@ -593,6 +617,31 @@ function openSheet(id){
 }
 function closeSheet(){ $('#sheetBg').classList.remove('on'); editingId = null; }
 
+// Lists the payments that were just added, grouped by day, so you can see what came in.
+function showAdded(res){
+  const xs = sortTx([...res.added]);
+  if (!xs.length) return;
+  const n = xs.length, rev = xs.filter(x => x.needsReview).length;
+  $('#addedTitle').textContent = `${n} new payment${n === 1 ? '' : 's'} added`;
+  const notes = [];
+  if (res.dup) notes.push(`${res.dup} already added before`);
+  if (res.skipped && res.skipped.length) notes.push(`${res.skipped.length} skipped (not spending)`);
+  $('#addedSub').textContent = notes.join(' · ');
+  const byDay = {};
+  xs.forEach(x => (byDay[x.date] = byDay[x.date] || []).push(x));
+  $('#addedList').innerHTML = Object.entries(byDay).map(([d, list]) => {
+    const label = d === todayISO() ? 'Today' : new Date(d + 'T00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'});
+    return `<div class="dh"><span>${label}</span><span>${inr(list.reduce((s, x) => s + x.amount, 0))}</span></div>${list.map(x => txRow(x, false)).join('')}`;
+  }).join('');
+  $('#addedTotal').textContent = inr(xs.reduce((s, x) => s + x.amount, 0));
+  const rb = $('#addedReview');
+  rb.style.display = rev ? '' : 'none';
+  rb.textContent = `❓ Sort ${rev} now`;
+  $('#toast').classList.remove('on');   // keep the small notice from covering the buttons
+  $('#addedBg').classList.add('on');
+}
+function closeAdded(){ $('#addedBg').classList.remove('on'); }
+
 /* ---------- CSV ---------- */
 const COLS = ['date', 'time', 'amount', 'shop', 'category', 'type', 'note', 'ref', 'source', 'raw', 'id'];
 const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -620,6 +669,12 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
 });
 const go = v => document.querySelector(`nav.tabs button[data-v="${v}"]`).click();
 $('#reviewNudge').onclick = () => go('review');
+$('#addedOk').onclick = closeAdded;
+$('#addedReview').onclick = () => { closeAdded(); go('review'); };
+$('#addedBg').onclick = e => {
+  if (e.target.id === 'addedBg') return closeAdded();
+  const r = e.target.closest('.tx'); if (r){ e.stopPropagation(); closeAdded(); openSheet(r.dataset.id); }   // tap a payment to edit it
+};
 $('#last3').onclick = e => {
   const r = e.target.closest('[data-day]'); if (!r) return;
   const day = r.dataset.day;
@@ -647,7 +702,7 @@ $('#reviewList').onclick = e => {
 
 $('#readSms').onclick = () => {
   const v = $('#smsInput').value; if (!v.trim()) return toast('Paste a message first');
-  $('#smsResult').innerHTML = resultHTML(addFromText(v)); $('#smsInput').value = '';
+  const r = addFromText(v); $('#smsResult').innerHTML = resultHTML(r); $('#smsInput').value = ''; showAdded(r);
 };
 $('#sampleSms').onclick = () => {
   const t = new Date(), y = t.getFullYear() % 100, mo = pad(t.getMonth() + 1), d = n => pad(Math.max(1, t.getDate() - n));
@@ -668,7 +723,7 @@ $('#sampleSms').onclick = () => {
 };
 $('#syncFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  $('#syncResult').innerHTML = resultHTML(addFromText(await f.text())); e.target.value = '';
+  const r = addFromText(await f.text()); $('#syncResult').innerHTML = resultHTML(r); e.target.value = ''; showAdded(r);
 };
 
 function fillCatSelects(){
@@ -814,7 +869,8 @@ async function pullSync(manual){
     if (ids.length) await api('/ack', {method: 'POST', body: JSON.stringify({ids})});
     sync.last = Date.now(); sync.lastError = ''; store.set('kh_sync', sync);
     const n = res.added.length;
-    if (n) toast(`✅ ${n} new payment${n === 1 ? '' : 's'} synced`);
+    if (n && manual) showAdded(res);
+    else if (n) toast(`✅ ${n} new payment${n === 1 ? '' : 's'} synced`);
     else if (manual) toast(bad ? `${bad} message${bad === 1 ? '' : 's'} couldn’t be unlocked` : 'All caught up — nothing new');
   } catch(e){
     sync.lastError = e.message; store.set('kh_sync', sync);
@@ -858,7 +914,7 @@ setInterval(renderSync, 30 * 1000);
 /* ---------- Updates ---------- */
 // Bump APP_VERSION with every release. When the app is opened or brought back
 // from the background it checks GitHub; if a newer version is there it reloads.
-const APP_VERSION = 9;
+const APP_VERSION = 10;
 $('#appVersion').textContent = 'Version ' + APP_VERSION;
 let swReg = null;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
