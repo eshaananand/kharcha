@@ -40,8 +40,12 @@ main{max-width:560px;margin:0 auto;padding:0 16px}
 .tx .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;flex:none}
 .tx .mid{flex:1;min-width:0}.tx .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tx .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.tx .amt.in{color:#16a34a}
+:root[data-theme="dark"] .tx .amt.in{color:#4ade80}
 .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:4px}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.in{background:#dcfce7;color:#166534}
+:root[data-theme="dark"] .tag.in{background:#0f2e1c;color:#4ade80}
 .dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600;margin:14px 2px 6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 11px;border-radius:999px;font-size:13.5px}
@@ -72,6 +76,9 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 .sheet-bg.on{display:flex}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--sab,0px));max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 4px;font-size:18px}
+.egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.egrid button{border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:22px;line-height:1;padding:7px 0}
+.egrid button.on{border-color:var(--accent);background:var(--accent-soft)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
 .check input{width:auto}
@@ -173,6 +180,11 @@ nav.tabs button.on .i{background:var(--accent-soft)}
         <div class="stat"><div class="v" id="tAvg">₹0</div><div class="l">Avg / day</div></div>
         <div class="stat"><div class="v" id="tCount">0</div><div class="l">Payments</div></div>
       </div>
+      <div class="grid3" id="inout" style="margin-top:8px;display:none">
+        <div class="stat"><div class="v" id="tIn">₹0</div><div class="l">💰 Received</div></div>
+        <div class="stat"><div class="v" id="tOut">₹0</div><div class="l">💸 Spent</div></div>
+        <div class="stat"><div class="v" id="tNet">₹0</div><div class="l">Net (in − out)</div></div>
+      </div>
     </div>
     <div class="scanline small muted" id="scanLine" style="display:none">
       <span id="scanText"></span><button class="btn ghost" id="scanNowHome" style="padding:6px 12px;font-size:13px">📩 Check SMS</button>
@@ -204,17 +216,19 @@ nav.tabs button.on .i{background:var(--accent-soft)}
   <!-- ADD -->
   <section class="view" id="v-add">
     <div class="card">
-      <h2>Add expense by hand</h2>
-      <p class="small muted" style="margin:-4px 0 4px">Cash, credit card, or anything the SMS didn't catch.</p>
+      <h2>Add by hand</h2>
+      <p class="small muted" style="margin:-4px 0 8px">Cash, money a friend gave you, or anything the SMS didn't catch.</p>
+      <div class="seg" id="mKindSeg"><button data-k="debit" class="on">💸 Spent</button><button data-k="credit">💰 Received</button></div>
       <div class="two">
         <div><label>Amount (₹)</label><input id="mAmt" type="number" inputmode="decimal" placeholder="0"></div>
         <div><label>Date</label><input id="mDate" type="date"></div>
       </div>
-      <label>What for</label><input id="mName" placeholder="e.g. Auto rickshaw, chai">
+      <label id="mNameLabel">What for</label><input id="mName" placeholder="e.g. Auto rickshaw, chai">
       <div class="two">
-        <div><label>Category</label><select id="mCat"></select></div>
-        <div><label>Paid with</label><select id="mVia"><option>Cash</option><option>Credit card</option><option>Debit card</option><option>UPI</option><option>Net banking</option><option>Other</option></select></div>
+        <div id="mCatWrap"><label>Category</label><select id="mCat"></select></div>
+        <div><label id="mViaLabel">Paid with</label><select id="mVia"><option>Cash</option><option>Credit card</option><option>Debit card</option><option>UPI</option><option>Net banking</option><option>Other</option></select></div>
       </div>
+      <label class="check" id="mRememberWrap"><input type="checkbox" id="mRemember" checked> Remember this category for this name</label>
       <button class="btn full" style="margin-top:12px" id="mAdd">Add expense</button>
     </div>
 
@@ -246,10 +260,24 @@ nav.tabs button.on .i{background:var(--accent-soft)}
       <div id="wordSuggest"></div>
       <label>2. How far back to read</label>
       <div class="seg" id="monthsSeg"><button data-m="1">1 month</button><button data-m="3">3 months</button><button data-m="6">6 months</button></div>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="creditsOn"> <span>Also read money coming in</span></label>
+      <div id="inWordsBox" style="display:none">
+        <p class="small muted" style="margin:6px 0 6px">Words your bank uses for money coming in:</p>
+        <div id="inWordChips"></div>
+        <div class="row" style="margin-top:4px">
+          <input id="newInWord" placeholder="Add a word, e.g. credited" autocapitalize="off" autocorrect="off" maxlength="30">
+          <button class="btn" id="addInWord" style="flex:none">Add</button>
+        </div>
+        <div class="small muted" style="margin:8px 0 4px">Suggestions — tap to add:</div>
+        <div id="inWordSuggest"></div>
+      </div>
       <button class="btn full" style="margin-top:14px" id="scanBtn">🔍 Scan messages</button>
       <p class="small muted" style="margin:8px 0 0">Already-added payments are skipped, so you can scan again any time — for example after adding a new word.</p>
       <div class="result" id="scanResult"></div>
       <div id="missList"></div>
+      <label style="margin-top:16px">4. Small payments with no SMS</label>
+      <p class="small muted" style="margin:0 0 8px">Some banks don't send an SMS for small UPI payments. Kharcha can also read the payment notifications shown by GPay, PhonePe, Paytm, bank apps and your email app. Only notifications that mention an amount are kept, and a payment seen twice is counted once.</p>
+      <div id="notifLine"></div>
     </div>
 
     <div class="card">
@@ -264,8 +292,18 @@ nav.tabs button.on .i{background:var(--accent-soft)}
         <input id="newCatEmoji" placeholder="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Emoji">
         <input id="newCatName" placeholder="New category, e.g. Health" maxlength="24">
       </div>
-      <button class="btn full" style="margin-top:8px" id="newCatAdd">Add category</button>
+      <div class="small muted" style="margin-top:6px">Tap the icon box to choose an icon, or type any emoji in it.</div>
+      <div class="egrid" id="newCatGrid" style="display:none"></div>
+      <button class="btn full" style="margin-top:10px" id="newCatAdd">Add category</button>
       <p class="small muted" style="margin:8px 0 0">Categories you add can be deleted with ✕. Their payments move to Others.</p>
+    </div>
+
+    <div class="card" id="skipOpen" style="cursor:pointer">
+      <div class="row between"><div><b>🚫 Skip list</b><div class="small muted" id="skipSummary" style="margin-top:2px"></div></div><div style="font-size:22px">›</div></div>
+    </div>
+
+    <div class="card" id="rulesOpen" style="cursor:pointer">
+      <div class="row between"><div><b>🧠 Remembered shops</b><div class="small muted" id="rulesSummary" style="margin-top:2px"></div></div><div style="font-size:22px">›</div></div>
     </div>
 
     <div class="card">
@@ -301,9 +339,9 @@ nav.tabs button.on .i{background:var(--accent-soft)}
     <div class="row between"><h3>Edit payment</h3><button class="btn ghost" id="sClose" style="padding:6px 10px">✕</button></div>
     <div class="two">
       <div><label>Amount (₹)</label><input id="sAmt" type="number" inputmode="decimal"></div>
-      <div><label>Category</label><select id="sCat"></select></div>
+      <div id="sCatWrap"><label>Category</label><select id="sCat"></select></div>
     </div>
-    <label>Paid to</label><input id="sName">
+    <label id="sNameLabel">Paid to</label><input id="sName">
     <div class="two">
       <div><label>Date</label><input id="sDate" type="date"></div>
       <div><label>Time</label><input id="sTime" type="time"></div>
@@ -312,12 +350,47 @@ nav.tabs button.on .i{background:var(--accent-soft)}
       <div><label>Paid with</label><select id="sVia"></select></div>
       <div><label>Note</label><input id="sNote" placeholder="Optional"></div>
     </div>
-    <label class="check"><input type="checkbox" id="sRemember" checked> Always use this category for this shop</label>
+    <label class="check" id="sRememberWrap"><input type="checkbox" id="sRemember" checked> Always use this category for this shop</label>
     <div class="sms" id="sRaw"></div>
     <div class="btns">
       <button class="btn danger" id="sDel">Delete</button>
+      <button class="btn ghost" id="sSkip">🚫 Skip name</button>
       <button class="btn" id="sSave">Save</button>
     </div>
+  </div>
+</div>
+
+<!-- Skip list panel -->
+<div class="sheet-bg" id="skipSheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>🚫 Skip list</h3><button class="btn ghost" data-close="skipSheetBg" style="padding:6px 10px">✕</button></div>
+    <p class="small muted" style="margin:4px 0 10px">Payments to these names are not counted — for example your own other account, or a friend you settle up with. Add a name here, or tap <b>Skip</b> on a payment. Tap ✕ to count a name again.</p>
+    <div id="skipChips"></div>
+    <div class="row" style="margin-top:4px">
+      <input id="newSkip" placeholder="Name, e.g. Rahul or myname@okaxis" maxlength="40">
+      <button class="btn" id="addSkip" style="flex:none">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remembered shops panel -->
+<div class="sheet-bg" id="rulesSheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>🧠 Remembered shops</h3><button class="btn ghost" data-close="rulesSheetBg" style="padding:6px 10px">✕</button></div>
+    <p class="small muted" style="margin:4px 0 10px">When you pick a category for a name once, it's remembered here, so the same name is sorted on its own next time. Tap ✕ to forget one.</p>
+    <div id="rulesList"></div>
+  </div>
+</div>
+
+<!-- New category sheet -->
+<div class="sheet-bg" id="catSheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>New category</h3><button class="btn ghost" id="cClose" style="padding:6px 10px">✕</button></div>
+    <label>Name</label><input id="cName" placeholder="e.g. Health, Gifts, Education" maxlength="24">
+    <label>Icon</label>
+    <div class="row"><input id="cEmoji" placeholder="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Emoji"><span class="small muted">Tap the icon to choose another, or type any emoji</span></div>
+    <div class="egrid" id="cGrid" style="display:none"></div>
+    <div class="btns"><button class="btn" id="cAdd">Add category</button></div>
   </div>
 </div>
 
@@ -357,6 +430,7 @@ const DEFAULT_CATS = [
 let CATS = [], CAT = {};   // filled by refreshCats() once storage is loaded
 const PALETTE = ['#0ea5e9','#f97316','#14b8a6','#a855f7','#84cc16','#e11d48','#eab308','#6366f1','#22c55e','#f43f5e'];
 const UNSURE = {id:'Review', e:'❓', c:'#d97706'};
+const INCOME = {id:'Income', e:'💰', c:'#22c55e'};   // money coming in (credits)
 
 // Shop-name keywords → category. Edit freely.
 const KEYWORDS = {
@@ -377,6 +451,16 @@ let txns = store.get('kh_txns', []);
 let rules = store.get('kh_rules', {});   // shopKey → category (learned from you)
 let customCats = store.get('kh_cats', []); // categories you added: [{id, e, c}]
 let deleted = store.get('kh_deleted', []);  // ids you deleted — a rescan won't add them back
+let skipNames = store.get('kh_skip', []);    // names whose payments are hidden (self transfers, friends you settle up with…)
+let creditsOn = store.get('kh_credits', true); // also read money coming in
+const isCredit = x => x.kind === 'credit';
+const live = () => txns.filter(x => !x.skip);           // what the app shows: payments to skipped names are hidden
+const nameRe = n => new RegExp('(^|[^a-z0-9])' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+') + '($|[^a-z0-9])', 'i');
+// Is this payment to a name on the skip list? Matches the shop name, or the name written anywhere in the SMS.
+function isSkipped(shop, low){
+  const sk = shopKey(shop);
+  return skipNames.some(n => { const k = shopKey(n); return !!k && ((sk && sk.includes(k)) || (!!low && nameRe(n).test(low))); });
+}
 const save = () => { store.set('kh_txns', txns); store.set('kh_rules', rules); store.set('kh_cats', customCats); };
 
 function refreshCats(){
@@ -402,12 +486,39 @@ function deleteCategory(id){
   for (const k in rules) if (rules[k] === id) delete rules[k];
   save(); refreshCats();
 }
-function askNewCategory(){
-  const name = prompt('New category name (e.g. Health, Gifts, Education):');
-  if (!name || !name.trim()) return null;
-  const emoji = prompt('Pick an emoji for it (optional):', '🏷️');
-  return addCategory(name, emoji);
+// Icons offered when you make a category (you can still type any emoji).
+const CAT_ICONS = ['🏷️','🏥','💊','🩺','🎁','🎓','📚','✏️','🐶','🐱','👶','👵','💇','👗','💄','👟','🏋️','⚽','🏏','🎮','🎬','🎵','🎨','📷',
+  '✈️','🏨','🏖️','🛒','🧾','🔧','🚗','🛵','🚌','⛽','☕','🍺','🍰','🍎','💻','📱','🎉','🙏','💝','🏦','💳','💰','📦','🧹','🌿','🐾','🏡','🪔','🎂','🍼','🧸','🚬'];
+const emojiGridHTML = cur => CAT_ICONS.map(e => `<button type="button" data-e="${e}" class="${e === cur ? 'on' : ''}">${e}</button>`).join('');
+// Wire an icon grid to its small emoji box: tapping an icon fills the box; typing in the box updates the highlight.
+function bindEmojiGrid(grid, input){
+  grid.innerHTML = emojiGridHTML(input.value.trim());
+  grid.style.display = 'none';   // only shown when the icon box is tapped
+  const mark = () => grid.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.e === input.value.trim()));
+  grid.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; input.value = b.dataset.e; mark(); grid.style.display = 'none'; };
+  input.onclick = () => { grid.style.display = grid.style.display === 'none' ? 'grid' : 'none'; input.blur(); };
+  input.oninput = mark;
 }
+// Opens the "New category" sheet; calls done(id) with the new category's name, or done(null) if closed.
+let catSheetDone = null;
+function openCatSheet(done){
+  catSheetDone = done;
+  $('#cName').value = ''; $('#cEmoji').value = '🏷️'; bindEmojiGrid($('#cGrid'), $('#cEmoji'));
+  $('#catSheetBg').classList.add('on'); $('#catSheetBg .sheet').scrollTop = 0;
+  setTimeout(() => $('#cName').focus(), 50);
+}
+function closeCatSheet(id){ $('#catSheetBg').classList.remove('on'); const cb = catSheetDone; catSheetDone = null; if (cb) cb(id || null); }
+$('#cClose').onclick = () => closeCatSheet(null);
+$('#catSheetBg').onclick = e => { if (e.target.id === 'catSheetBg') closeCatSheet(null); };
+$('#cAdd').onclick = () => {
+  const name = $('#cName').value;
+  if (!name.trim()) return toast('Type a category name');
+  const exists = CATS.some(c => c.id.toLowerCase() === name.trim().toLowerCase());
+  const id = addCategory(name, $('#cEmoji').value);
+  toast(exists ? `“${id}” already exists` : `Category “${id}” added`);
+  closeCatSheet(id);
+};
+$('#cName').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#cAdd').click(); } };
 refreshCats();
 
 const pad = n => String(n).padStart(2, '0');
@@ -454,15 +565,29 @@ function cleanShop(s){
   s = s.replace(/[._]+/g, ' ').replace(/\s+(upi|ref|on|via)$/i, '').replace(/\s+/g, ' ').trim();
   return s.length > 1 ? titleCase(s) : '';
 }
+const SHOP_STOP = "(?=\\s+(?:on|via|upi|ref|refno|avl|avail|bal|thru|through|from|using|txn|is|not|for|dated|with|successful|successfully|success|completed|done|has)\\b|\\s*[,;:(|]|\\.\\s|\\.$|\\s+-|$)";
 function parseShop(t){
   let m = t.match(/;\s*([a-z][\w .&'@-]{1,40}?)\s+credited/i);
   if (m) return cleanShop(m[1]);
-  const stop = "(?=\\s+(?:on|via|upi|ref|refno|avl|avail|bal|thru|through|from|using|txn|is|not|for|dated|with)\\b|\\s*[,;:(|]|\\.\\s|\\.$|\\s+-|$)";
-  const re = new RegExp("\\b(?:trf to|transfer(?:red)? to|paid to|sent to|towards|to|at)\\s+(?!your\\b|you\\b|a\\/c\\b|ac\\b|acct\\b|account\\b)(?:vpa\\s+|m\\/s\\.?\\s*)?([a-z][\\w .&'@-]{1,40}?)" + stop, 'i');
+  const re = new RegExp("\\b(?:trf to|transfer(?:red)? to|paid to|sent to|towards|to|at)\\s+(?!your\\b|you\\b|a\\/c\\b|ac\\b|acct\\b|account\\b)(?:vpa\\s+|m\\/s\\.?\\s*)?([a-z][\\w .&'@-]{1,40}?)" + SHOP_STOP, 'i');
   m = t.match(re); if (m) return cleanShop(m[1]);
   m = t.match(/\b([a-z0-9._-]{3,})@[a-z]{2,}\b/i); if (m) return cleanShop(m[1]);
   m = t.match(/\binfo[:\s]+([a-z][\w .&'-]{1,40}?)(?=\s*[.,;]|$)/i); if (m) return cleanShop(m[1]);
   return '';
+}
+// Who sent the money, for a credit SMS ("…credited … from RAJESH KUMAR", "…by NEFT from EMPLOYER").
+function parseSender(t){
+  const skip = "(?!your\\b|you\\b|a\\/c\\b|ac\\b|acct\\b|account\\b|bank\\b|neft\\b|imps\\b|rtgs\\b|upi\\b|cash\\b)";
+  let m = t.match(new RegExp("\\bfrom\\s+" + skip + "(?:vpa\\s+|m\\/s\\.?\\s*)?([a-z][\\w .&'@-]{1,40}?)" + SHOP_STOP, 'i'));
+  if (m) return cleanShop(m[1]);
+  m = t.match(new RegExp("\\bby\\s+" + skip + "(?:vpa\\s+|m\\/s\\.?\\s*)?([a-z][\\w .&'@-]{1,40}?)" + SHOP_STOP, 'i'));
+  if (m) return cleanShop(m[1]);
+  m = t.match(/\b([a-z0-9._-]{3,})@[a-z]{2,}\b/i); if (m) return cleanShop(m[1]);
+  return '';
+}
+function parseRef(t){
+  const m = t.match(/(?:ref(?:erence)?\s*(?:no\.?|num(?:ber)?)?|upi(?:\s*ref)?|rrn|txn(?:\s*id)?)[\s:.#-]*([0-9]{6,})/i);
+  return m ? m[1] : '';
 }
 function parseType(low){
   if (/auto\s?pay|mandate|\bnach\b|\becs\b|standing instruction|\bsi\b|recurring|subscription/.test(low)) return 'AutoPay';
@@ -488,7 +613,7 @@ function guessCategory(shop, low){
   return null;
 }
 
-// Returns {txn} for a debit, or {skip: reason}
+// Returns {txn} for a debit (or a credit, when "money coming in" is switched on), or {skip: reason}
 function parseSMS(raw){
   const t = raw.replace(/\s+/g, ' ').trim();
   if (!t) return null;
@@ -496,24 +621,26 @@ function parseSMS(raw){
   if (/\botp\b|one[\s-]time password|verification code/.test(low)) return {skip: 'OTP message'};
   if (/will be (debited|deducted|charged)|is due|due on|due date|scheduled|upcoming|reminder/.test(low)) return {skip: 'Upcoming / reminder (not paid yet)'};
   const strongDebit = /\b(debited|spent|sent|withdrawn|deducted|charged|used for|used at)\b/.test(low) || customWordHit(low);
-  const anyDebit = strongDebit || /\b(debit|paid|purchase|txn of|transaction of)\b/.test(low);
-  if (!anyDebit) return {skip: /\b(credited|received|deposited|refund)/.test(low) ? 'Money received (credit)' : 'Not a debit message'};
-  if (/\b(credited|received|deposited|refunded)\b/.test(low) && !strongDebit) return {skip: 'Money received (credit)'};
+  const anyDebit = strongDebit || /\b(debit|paid|purchase|txn of|transaction of|payment (?:of|to|successful|done|completed))\b/.test(low);
+  const isIn = creditHit(low) && !strongDebit;
+  if (!isIn && !anyDebit) return {skip: 'Not a debit message'};
+  if (isIn && !creditsOn) return {skip: 'Money received (credit)'};
   const amount = parseAmount(t);
   if (!amount) return {skip: 'Could not find the amount'};
-  const shop = parseShop(t) || 'Unknown';
-  const refM = t.match(/(?:ref(?:erence)?\s*(?:no\.?|num(?:ber)?)?|upi(?:\s*ref)?|rrn|txn(?:\s*id)?)[\s:.#-]*([0-9]{6,})/i);
-  const ref = refM ? refM[1] : '';
-  const category = guessCategory(shop === 'Unknown' ? '' : shop, low);
-  return { txn: {
-    id: ref ? 'r' + ref + '_' + amount : 'h' + hash(low),
-    amount, shop, ref,
-    date: parseDate(t) || todayISO(),
-    time: parseTime(t),
-    type: parseType(low),
-    category, needsReview: !category,
+  const ref = parseRef(t);
+  const base = {
+    amount, ref, date: parseDate(t) || todayISO(), time: parseTime(t), type: parseType(low),
     note: '', raw: raw.trim(), source: 'sms', added: Date.now(),
-  }};
+  };
+  if (isIn){
+    const shop = parseSender(t) || 'Unknown';
+    return { txn: { ...base, id: 'c' + (ref ? 'r' + ref + '_' + amount : 'h' + hash(low)), kind: 'credit', shop,
+      category: 'Income', needsReview: false, skip: isSkipped(shop, low) } };
+  }
+  const shop = parseShop(t) || 'Unknown';
+  const category = guessCategory(shop === 'Unknown' ? '' : shop, low);
+  return { txn: { ...base, id: ref ? 'r' + ref + '_' + amount : 'h' + hash(low), kind: 'debit', shop,
+    category, needsReview: !category, skip: isSkipped(shop, low) } };
 }
 
 // A line that on its own looks like a full payment SMS (money word + amount).
@@ -553,18 +680,26 @@ function addFromText(text){
   save(); render();
   return res;
 }
+// "✅ 3 payments added · 1 received · 2 need a category" (+ a line for names on the skip list)
+function addedLine(r){
+  const shown = r.added.filter(x => !x.skip), hidden = r.added.length - shown.length;
+  const ins = shown.filter(isCredit).length, outs = shown.length - ins;
+  const rev = shown.filter(x => x.needsReview).length;
+  let h = `<div>✅ <b>${outs}</b> payment${outs === 1 ? '' : 's'} added${ins ? ` · <b>${ins}</b> received` : ''}${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  if (hidden) h += `<div class="muted">🚫 ${hidden} to a name on your skip list — not counted</div>`;
+  return h;
+}
 function resultHTML(r){
-  const rev = r.added.filter(x => x.needsReview).length;
-  let h = `<div>✅ <b>${r.added.length}</b> payment${r.added.length === 1 ? '' : 's'} added${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  let h = addedLine(r);
   if (r.dup) h += `<div class="muted">↩️ ${r.dup} already added before — skipped</div>`;
   for (const s of r.skipped) h += `<div class="muted">⏭️ Skipped (${esc(s.why)}): ${esc(s.msg.replace(/\s+/g, ' ').slice(0, 60))}…</div>`;
   return h;
 }
 
 /* ---------- Rendering ---------- */
-function monthTx(){ return txns.filter(x => x.date.startsWith(viewMonth)); }
+function monthTx(){ return live().filter(x => x.date.startsWith(viewMonth)); }
 function sortTx(a){ return a.sort((x, y) => (y.date + (y.time || '')).localeCompare(x.date + (x.time || '')) || y.added - x.added); }
-function catOf(x){ return x.needsReview ? UNSURE : (CAT[x.category] || CAT.Others); }
+function catOf(x){ return isCredit(x) ? INCOME : x.needsReview ? UNSURE : (CAT[x.category] || CAT.Others); }
 function txRow(x, showDate){
   const c = catOf(x);
   const d = new Date(x.date + 'T00:00');
@@ -572,21 +707,29 @@ function txRow(x, showDate){
   return `<div class="tx" data-id="${esc(x.id)}">
     <div class="ic" style="background:${c.c}22">${c.e}</div>
     <div class="mid"><div class="name">${esc(x.shop)}</div>
-      <div class="small muted">${esc(when || '')}${when ? ' ' : ''}<span class="tag">${esc(x.type)}</span>${x.needsReview ? '<span class="tag warn">pick category</span>' : `<span class="tag">${esc(x.category)}</span>`}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
-    <div class="amt">${inr(x.amount)}</div></div>`;
+      <div class="small muted">${esc(when || '')}${when ? ' ' : ''}<span class="tag">${esc(x.type)}</span>${x.source === 'notif' ? `<span class="tag">${esc(x.via || 'app')}</span>` : ''}${isCredit(x) ? '<span class="tag in">received</span>' : x.needsReview ? '<span class="tag warn">pick category</span>' : `<span class="tag">${esc(x.category)}</span>`}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
+    <div class="amt${isCredit(x) ? ' in' : ''}">${isCredit(x) ? '+' : ''}${inr(x.amount)}</div></div>`;
 }
 
 function renderHome(){
-  const mt = monthTx();
+  const all = monthTx();
+  const mt = all.filter(x => !isCredit(x));          // spending only — credits don't count as spending
+  const ins = all.filter(isCredit);
   const total = mt.reduce((s, x) => s + x.amount, 0);
   const [y, m] = viewMonth.split('-').map(Number);
   const daysIn = new Date(y, m, 0).getDate();
   const isCur = viewMonth === todayISO().slice(0, 7);
   const elapsed = isCur ? new Date().getDate() : daysIn;
   $('#mTotal').textContent = inr(total);
-  $('#tToday').textContent = inr(txns.filter(x => x.date === todayISO()).reduce((s, x) => s + x.amount, 0));
+  $('#tToday').textContent = inr(live().filter(x => !isCredit(x) && x.date === todayISO()).reduce((s, x) => s + x.amount, 0));
   $('#tAvg').textContent = inr(Math.round(total / Math.max(1, elapsed)));
   $('#tCount').textContent = mt.length;
+  // Money in vs out (shown once credits are switched on, or if any were read before)
+  const inSum = ins.reduce((s, x) => s + x.amount, 0), net = inSum - total;
+  $('#inout').style.display = (creditsOn || ins.length) ? 'grid' : 'none';
+  $('#tIn').textContent = inr(inSum); $('#tOut').textContent = inr(total);
+  $('#tNet').textContent = (net < 0 ? '−' : '') + inr(Math.abs(net));
+  $('#tNet').style.color = net < 0 ? '#fca5a5' : '#86efac';
 
   const perDay = Array(daysIn).fill(0);
   mt.forEach(x => perDay[+x.date.slice(8, 10) - 1] += x.amount);
@@ -603,18 +746,19 @@ function renderHome(){
     return `<div class="catbar"><div class="top"><span>${c.e} ${esc(c.id)}</span><span><b>${inr(v)}</b> <span class="muted small">${Math.round(v / total * 100)}%</span></span></div><div class="track"><div class="fill" style="width:${v / total * 100}%;background:${c.c}"></div></div></div>`;
   }).join('') : '<div class="empty"><div class="e">🌱</div>No spending this month yet.<br>Go to <b>⚙️ Settings</b> and scan your bank SMS.</div>';
 
-  const rec = sortTx([...mt]).slice(0, 5);
+  const rec = sortTx([...all]).slice(0, 5);
   $('#recent').innerHTML = rec.length ? rec.map(x => txRow(x, true)).join('') : '<div class="muted small">Nothing yet.</div>';
 
-  const pending = txns.filter(x => x.needsReview).length;
+  const pending = live().filter(x => x.needsReview).length;
   $('#reviewNudge').style.display = pending ? 'block' : 'none';
   $('#nudgeText').textContent = `❓ ${pending} payment${pending === 1 ? '' : 's'} need${pending === 1 ? 's' : ''} a category`;
 }
 
 function renderList(){
   const q = $('#search').value.trim().toLowerCase();
-  $('#filterChips').innerHTML = ['All', ...CATS.map(c => c.id)].map(id => `<button class="chip ${listFilter === id ? 'on' : ''}" data-f="${id}">${id === 'All' ? 'All' : CAT[id].e + ' ' + id}</button>`).join('');
-  let a = monthTx().filter(x => listFilter === 'All' || x.category === listFilter);
+  const chips = [{id: 'All'}, ...CATS, ...((creditsOn || txns.some(isCredit)) ? [INCOME] : [])];
+  $('#filterChips').innerHTML = chips.map(c => `<button class="chip ${listFilter === c.id ? 'on' : ''}" data-f="${c.id}">${c.e ? c.e + ' ' : ''}${c.id}</button>`).join('');
+  let a = monthTx().filter(x => listFilter === 'All' || (listFilter === 'Income' ? isCredit(x) : (!isCredit(x) && x.category === listFilter)));
   if (q) a = a.filter(x => (x.shop + ' ' + x.note + ' ' + x.amount + ' ' + (x.category || '') + ' ' + x.type).toLowerCase().includes(q));
   sortTx(a);
   if (!a.length){ $('#list').innerHTML = '<div class="empty"><div class="e">🔍</div>No payments here for this month.</div>'; return; }
@@ -622,12 +766,12 @@ function renderList(){
   a.forEach(x => (groups[x.date] = groups[x.date] || []).push(x));
   $('#list').innerHTML = Object.entries(groups).map(([d, xs]) => {
     const label = d === todayISO() ? 'Today' : new Date(d + 'T00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'});
-    return `<div class="dayhead"><span>${label}</span><span>${inr(xs.reduce((s, x) => s + x.amount, 0))}</span></div><div class="card" style="padding:4px 14px">${xs.map(x => txRow(x, false)).join('')}</div>`;
+    return `<div class="dayhead"><span>${label}</span><span>${inr(xs.filter(x => !isCredit(x)).reduce((s, x) => s + x.amount, 0))}</span></div><div class="card" style="padding:4px 14px">${xs.map(x => txRow(x, false)).join('')}</div>`;
   }).join('');
 }
 
 function renderReview(){
-  const a = sortTx(txns.filter(x => x.needsReview));
+  const a = sortTx(live().filter(x => x.needsReview));
   $('#badge').textContent = a.length || '';
   if (!a.length){ $('#reviewList').innerHTML = '<div class="empty"><div class="e">🎉</div>All sorted! Nothing to review.</div>'; return; }
   $('#reviewList').innerHTML = a.map(x => `<div class="card" data-rid="${esc(x.id)}">
@@ -635,7 +779,7 @@ function renderReview(){
     <div class="small muted">${new Date(x.date + 'T00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'})}${x.time ? ' · ' + x.time : ''} · ${esc(x.type)}</div></div>
     <div style="font-weight:800;font-size:19px">${inr(x.amount)}</div></div>
     <div class="small" style="margin-top:8px">Which category is this?</div>
-    <div class="catgrid">${CATS.map(c => `<button data-pick="${c.id}"><span class="e">${c.e}</span>${c.id}</button>`).join('')}<button data-new="1"><span class="e">➕</span>New</button><button data-edit="1"><span class="e">✏️</span>Edit</button></div>
+    <div class="catgrid">${CATS.map(c => `<button data-pick="${c.id}"><span class="e">${c.e}</span>${c.id}</button>`).join('')}<button data-new="1"><span class="e">➕</span>New</button><button data-edit="1"><span class="e">✏️</span>Edit</button><button data-skip="1"><span class="e">🚫</span>Skip</button></div>
     ${x.raw ? `<div class="sms">${esc(x.raw)}</div>` : ''}
   </div>`).join('');
 }
@@ -645,18 +789,65 @@ function render(){
   $('#monthLabel').textContent = new Date(y, m - 1, 1).toLocaleDateString('en-IN', {month: 'short', year: 'numeric'});
   $('#monthnav').style.visibility = (currentView === 'home' || currentView === 'list') ? 'visible' : 'hidden';
   $('#title').textContent = {home: 'Kharcha', list: 'All payments', review: 'Review', add: 'Add expense', settings: 'Settings'}[currentView];
-  renderHome(); renderList(); renderReview(); renderCatManager(); if (typeof renderScan === 'function') renderScan();
+  renderHome(); renderList(); renderReview(); renderCatManager(); renderSkips(); renderRules(); if (typeof renderScan === 'function') renderScan();
 }
 
 /* ---------- Actions ---------- */
 function setCategory(id, cat, remember){
   const x = txns.find(t => t.id === id); if (!x) return;
   x.category = cat; x.needsReview = false;
-  const key = shopKey(x.shop);
-  if (remember && key && key !== 'unknown'){
-    rules[key] = cat;
-    txns.forEach(t => { if (t.needsReview && shopKey(t.shop) === key){ t.category = cat; t.needsReview = false; } });
-  }
+  if (remember) rememberRule(x.shop, cat);
+}
+// Remember "this name → this category", and sort any waiting payments with the same name right away.
+function rememberRule(shop, cat){
+  const key = shopKey(shop);
+  if (!key || key === 'unknown') return;
+  rules[key] = cat;
+  txns.forEach(t => { if (!isCredit(t) && t.needsReview && shopKey(t.shop) === key){ t.category = cat; t.needsReview = false; } });
+}
+// A readable name for a remembered rule (rules are stored by a squashed key like "rajeshkumar").
+function ruleName(key){ const t = txns.find(x => shopKey(x.shop) === key); return t ? t.shop : key; }
+function renderRules(){
+  const keys = Object.keys(rules).sort((a, b) => ruleName(a).localeCompare(ruleName(b)));
+  $('#rulesSummary').textContent = keys.length ? `${keys.length} shop${keys.length === 1 ? '' : 's'} sorted on their own` : 'Nothing remembered yet';
+  $('#rulesList').innerHTML = keys.length ? keys.map(k => { const c = CAT[rules[k]] || CAT.Others;
+    return `<span class="wchip">${esc(ruleName(k))} <span class="muted">→ ${c.e} ${esc(c.id)}</span><button data-delrule="${esc(k)}" aria-label="Forget ${esc(ruleName(k))}">✕</button></span>`; }).join('')
+    : '<div class="small muted">Nothing remembered yet. Pick a category in <b>Review</b>, or add an expense by hand.</div>';
+}
+
+/* ---------- Skip list ---------- */
+// Re-check every SMS payment against the skip list. Returns how many are hidden now.
+function applySkips(){
+  let n = 0;
+  txns.forEach(x => { if (x.source === 'manual') return; x.skip = isSkipped(x.shop, (x.raw || '').toLowerCase().replace(/\s+/g, ' ')); if (x.skip) n++; });
+  return n;
+}
+function addSkipName(name){
+  name = (name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const key = shopKey(name);
+  if (!key) return toast('Type a name first');
+  if (key === 'unknown') return toast('This payment has no name to skip');
+  if (skipNames.some(n => shopKey(n) === key)) return toast(`“${name}” is already on the skip list`);
+  skipNames.push(name); store.set('kh_skip', skipNames);
+  const before = txns.filter(x => x.skip).length, after = applySkips();
+  save(); render();
+  const n = after - before;
+  toast(n ? `Skipping “${name}” — ${n} payment${n === 1 ? '' : 's'} hidden` : `Skipping “${name}” from now on`);
+}
+function removeSkipName(name){
+  skipNames = skipNames.filter(n => n !== name); store.set('kh_skip', skipNames);
+  applySkips(); save(); render(); toast(`“${name}” is counted again`);
+}
+function renderSkips(){
+  $('#skipSummary').textContent = skipNames.length ? `${skipNames.length} name${skipNames.length === 1 ? '' : 's'} not counted` : 'Names whose payments are not counted';
+  $('#skipChips').innerHTML = skipNames.length ? skipNames.map(n => `<span class="wchip">${esc(n)}<button data-delskip="${esc(n)}" aria-label="Count ${esc(n)} again">✕</button></span>`).join('')
+    : '<div class="small muted">No names yet.</div>';
+}
+function confirmSkip(id){
+  const x = txns.find(t => t.id === id); if (!x) return;
+  if (shopKey(x.shop) === 'unknown') return toast('This payment has no name to skip');
+  if (!confirm(`Skip “${x.shop}”?\n\nThis payment, and any future ones to this name, will not be counted. You can undo this in Settings → Skip list.`)) return;
+  addSkipName(x.shop);
 }
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
 
@@ -665,6 +856,10 @@ function openSheet(id){
   editingId = id;
   $('#sAmt').value = x.amount; $('#sName').value = x.shop; $('#sDate').value = x.date; $('#sTime').value = x.time || '';
   $('#sNote').value = x.note || ''; $('#sCat').value = x.category || 'Others';
+  // Money received has no spending category; hand-added expenses have no SMS name to skip.
+  $('#sCatWrap').style.display = $('#sRememberWrap').style.display = isCredit(x) ? 'none' : '';
+  $('#sNameLabel').textContent = isCredit(x) ? 'Received from' : 'Paid to';
+  $('#sSkip').style.display = x.source === 'manual' ? 'none' : '';
   const via = $('#sVia'); via.innerHTML = ['Cash','Credit card','Debit card','UPI','Card','AutoPay','ATM','Transfer','Net banking','Bank','Other'].map(o => `<option>${o}</option>`).join('');
   if (![...via.options].some(o => o.value === x.type)) via.add(new Option(x.type, x.type));
   via.value = x.type;
@@ -674,9 +869,10 @@ function openSheet(id){
 function closeSheet(){ $('#sheetBg').classList.remove('on'); editingId = null; }
 
 /* ---------- CSV ---------- */
-const COLS = ['date', 'time', 'amount', 'shop', 'category', 'type', 'note', 'ref', 'source', 'raw', 'id'];
+const COLS = ['date', 'time', 'amount', 'kind', 'shop', 'category', 'type', 'note', 'ref', 'source', 'raw', 'skipped', 'id'];
 const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-function toCSV(){ return [COLS.join(','), ...sortTx([...txns]).map(x => COLS.map(c => csvCell(c === 'category' && x.needsReview ? '' : x[c])).join(','))].join('\n'); }
+const csvVal = (x, c) => c === 'kind' ? (isCredit(x) ? 'credit' : 'debit') : c === 'skipped' ? (x.skip ? 'yes' : '') : (c === 'category' && x.needsReview ? '' : x[c]);
+function toCSV(){ return [COLS.join(','), ...sortTx([...txns]).map(x => COLS.map(c => csvCell(csvVal(x, c))).join(','))].join('\n'); }
 function parseCSV(text){
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++){
@@ -711,10 +907,11 @@ $('#reviewList').onclick = e => {
   const p = e.target.closest('[data-pick]');
   if (p){ setCategory(card.dataset.rid, p.dataset.pick, true); save(); render(); toast(`Saved as ${p.dataset.pick} — will remember this shop`); }
   else if (e.target.closest('[data-new]')){
-    const id = askNewCategory(); if (!id) return;
-    setCategory(card.dataset.rid, id, true); save(); render(); toast(`Saved as ${id} — will remember this shop`);
+    const rid = card.dataset.rid;
+    openCatSheet(id => { if (!id) return; setCategory(rid, id, true); save(); render(); toast(`Saved as ${id} — will remember this shop`); });
   }
   else if (e.target.closest('[data-edit]')) openSheet(card.dataset.rid);
+  else if (e.target.closest('[data-skip]')) confirmSkip(card.dataset.rid);
 };
 
 $('#readSms').onclick = () => {
@@ -752,12 +949,13 @@ fillCatSelects();
 for (const sel of [$('#mCat'), $('#sCat')]){
   sel.addEventListener('change', () => {
     if (sel.value !== '__new') return;
-    const id = askNewCategory();
-    sel.value = id || 'Others';
-    if (id){ render(); toast(`Category “${id}” added`); }
+    const before = sel.dataset.prev || 'Others';
+    openCatSheet(id => { sel.value = id || before; if (id) render(); });
   });
+  sel.addEventListener('focus', () => { if (sel.value !== '__new') sel.dataset.prev = sel.value; });
 }
 function renderCatManager(){
+  if (!$('#newCatGrid').children.length) bindEmojiGrid($('#newCatGrid'), $('#newCatEmoji'));
   $('#catManager').innerHTML = CATS.map(c => {
     const custom = customCats.some(x => x.id === c.id);
     return `<span class="chip" style="display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0">${c.e} ${esc(c.id)}${custom ? ` <button data-delcat="${esc(c.id)}" aria-label="Delete ${esc(c.id)}" style="border:0;background:none;color:var(--danger);font-size:15px;padding:0 0 0 2px">✕</button>` : ''}</span>`;
@@ -775,15 +973,35 @@ $('#newCatAdd').onclick = () => {
   if (!name.trim()) return toast('Type a category name');
   const exists = CATS.some(c => c.id.toLowerCase() === name.trim().toLowerCase());
   const id = addCategory(name, $('#newCatEmoji').value);
-  $('#newCatName').value = ''; $('#newCatEmoji').value = '';
+  $('#newCatName').value = ''; $('#newCatEmoji').value = ''; $('#newCatGrid').innerHTML = '';
   render(); toast(exists ? `“${id}” already exists` : `Category “${id}” added`);
 };
 $('#mDate').value = todayISO();
+// Typing a name you've used before picks its category for you.
+$('#mName').oninput = () => { const r = rules[shopKey($('#mName').value)]; if (r && CAT[r]) $('#mCat').value = r; };
+// Spent or Received? Received entries have no spending category: they count as money in.
+let mKind = 'debit';
+function renderAddKind(){
+  const c = mKind === 'credit';
+  document.querySelectorAll('#mKindSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === mKind));
+  $('#mNameLabel').textContent = c ? 'From whom' : 'What for';
+  $('#mName').placeholder = c ? 'e.g. Salary, Rahul (his share)' : 'e.g. Auto rickshaw, chai';
+  $('#mCatWrap').style.display = $('#mRememberWrap').style.display = c ? 'none' : '';
+  $('#mViaLabel').textContent = c ? 'Received via' : 'Paid with';
+  $('#mAdd').textContent = c ? 'Add money received' : 'Add expense';
+}
+$('#mKindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; mKind = b.dataset.k; renderAddKind(); };
+renderAddKind();
 $('#mAdd').onclick = () => {
   const amount = parseFloat($('#mAmt').value);
   if (!(amount > 0)) return toast('Enter an amount');
-  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now()});
-  save(); render(); $('#mAmt').value = ''; $('#mName').value = ''; toast('Expense added');
+  const credit = mKind === 'credit';
+  const name = $('#mName').value.trim(), cat = credit ? 'Income' : $('#mCat').value;
+  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, kind: credit ? 'credit' : 'debit', shop: name || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: cat, needsReview: false, skip: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now()});
+  const remember = !credit && name && $('#mRemember').checked;
+  if (remember) rememberRule(name, cat);
+  save(); render(); $('#mAmt').value = ''; $('#mName').value = '';
+  toast(credit ? 'Money received added' : remember ? `Added — “${name}” will be ${cat} from now on` : 'Expense added');
 };
 
 $('#sClose').onclick = closeSheet;
@@ -792,9 +1010,10 @@ $('#sSave').onclick = () => {
   const x = txns.find(t => t.id === editingId); if (!x) return;
   const amt = parseFloat($('#sAmt').value); if (amt > 0) x.amount = amt;
   x.shop = $('#sName').value.trim() || x.shop; x.date = $('#sDate').value || x.date; x.time = $('#sTime').value; x.note = $('#sNote').value.trim(); x.type = $('#sVia').value || x.type;
-  setCategory(x.id, $('#sCat').value, $('#sRemember').checked);
+  if (!isCredit(x)) setCategory(x.id, $('#sCat').value, $('#sRemember').checked);
   save(); closeSheet(); render(); toast('Saved');
 };
+$('#sSkip').onclick = () => { const id = editingId; closeSheet(); confirmSkip(id); };
 $('#sDel').onclick = () => {
   if (!confirm('Delete this payment?')) return;
   deleted.push(editingId); store.set('kh_deleted', deleted.slice(-3000));
@@ -820,11 +1039,25 @@ $('#importCsv').onchange = async e => {
     const amount = parseFloat(o.amount); if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(o.date)) continue;
     const id = o.id || 'c' + hash(o.date + amount + o.shop + o.raw);
     if (ids.has(id)) continue; ids.add(id);
-    const cat = CAT[o.category] ? o.category : (o.category.trim() ? addCategory(o.category) : null);
-    txns.push({id, amount, date: o.date, time: o.time, shop: o.shop || 'Unknown', category: cat, needsReview: !cat, type: o.type || 'Bank', note: o.note, ref: o.ref, source: o.source || 'csv', raw: o.raw, added: Date.now()});
+    const credit = (o.kind || '').trim().toLowerCase() === 'credit';
+    const cat = credit ? 'Income' : CAT[o.category] ? o.category : (o.category.trim() ? addCategory(o.category) : null);
+    txns.push({id, amount, kind: credit ? 'credit' : 'debit', date: o.date, time: o.time, shop: o.shop || 'Unknown', category: cat, needsReview: !cat, skip: (o.skipped || '').trim().toLowerCase() === 'yes', type: o.type || 'Bank', note: o.note, ref: o.ref, source: o.source || 'csv', raw: o.raw, added: Date.now()});
     n++;
   }
   save(); render(); toast(`Imported ${n} payment${n === 1 ? '' : 's'}`);
+};
+const showPanel = id => { $('#' + id).classList.add('on'); $('#' + id + ' .sheet').scrollTop = 0; };
+const hidePanel = id => $('#' + id).classList.remove('on');
+$('#skipOpen').onclick = () => showPanel('skipSheetBg');
+$('#rulesOpen').onclick = () => showPanel('rulesSheetBg');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => hidePanel(b.dataset.close));
+for (const id of ['skipSheetBg', 'rulesSheetBg']) $('#' + id).onclick = e => { if (e.target.id === id) hidePanel(id); };
+$('#addSkip').onclick = () => { addSkipName($('#newSkip').value); $('#newSkip').value = ''; };
+$('#newSkip').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#addSkip').click(); } };
+$('#skipChips').onclick = e => { const b = e.target.closest('[data-delskip]'); if (b) removeSkipName(b.dataset.delskip); };
+$('#rulesList').onclick = e => {
+  const b = e.target.closest('[data-delrule]'); if (!b) return;
+  const name = ruleName(b.dataset.delrule); delete rules[b.dataset.delrule]; save(); render(); toast(`Forgot “${name}” — you'll be asked next time`);
 };
 $('#clearAll').onclick = () => {
   if (!confirm('Delete ALL payments and learned categories from this phone? Export a CSV first if you want a backup.')) return;
@@ -839,6 +1072,12 @@ const DEFAULT_WORDS = ['debited', 'spent', 'sent'];
 const SUGGEST_WORDS = ['debited', 'spent', 'sent', 'paid', 'withdrawn', 'deducted', 'charged', 'debit', 'purchase', 'transferred', 'used at'];
 const BUILTIN_WORDS = ['debited', 'spent', 'sent', 'withdrawn', 'deducted', 'charged', 'used for', 'used at', 'debit', 'paid', 'purchase', 'txn of', 'transaction of'];
 let words = store.get('kh_words', DEFAULT_WORDS);
+// Money coming in: its own list of words, editable the same way.
+const DEFAULT_IN_WORDS = ['credited', 'received', 'refund'];
+const SUGGEST_IN_WORDS = ['credited', 'received', 'refund', 'deposited', 'added', 'cashback', 'reversed', 'salary'];
+let inWords = store.get('kh_in_words', DEFAULT_IN_WORDS);
+// Start-of-word match, so "refund" also catches "refunded" and "credit" catches "credited".
+const creditHit = low => inWords.some(w => new RegExp('(^|[^a-z0-9])' + escRe(w.toLowerCase()), 'i').test(low));
 let scanInfo = store.get('kh_scan', null);          // {last: time of last scan}
 let scanMonths = store.get('kh_scan_months', 3);
 let scanning = false, pendingScan = null, missed = [];
@@ -858,11 +1097,11 @@ function addFromInbox(list){
   const ids = new Set([...txns.map(x => x.id), ...deleted]);
   for (const m of list){
     const body = (m.body || '').trim(); if (!body) continue;
-    if (!hasAnyWord(body)){
+    if (!hasAnyWord(body) && !(creditsOn && creditHit(body.toLowerCase()))){
       // Only show "missed" messages that could be spending — not OTPs or money received.
       const low = body.toLowerCase();
       const notSpend = /\botp\b|one[\s-]time password|verification code|will be (debited|deducted|charged)|due date/.test(low)
-        || (/\b(credited|received|deposited|refund(ed)?)\b/.test(low) && !/\b(debited|debit|spent|sent|paid|withdrawn|deducted)\b/.test(low));
+        || (creditHit(low) && !/\b(debited|debit|spent|sent|paid|withdrawn|deducted)\b/.test(low));
       if (!notSpend) res.missed.push(m);
       continue;
     }
@@ -876,16 +1115,72 @@ function addFromInbox(list){
     // No bank ref number: the SMS's own arrival time makes it unique (two equal payments stay two).
     if (!x.ref) x.id = 'h' + hash(body.toLowerCase().replace(/\s+/g, ' ') + '|' + m.date);
     if (ids.has(x.id)){ res.dup++; continue; }
+    x.at = m.date;
+    const twin = findTwin(x);   // already seen as an app or email notification?
+    if (twin){ mergeTwin(twin, x, body.toLowerCase()); res.dup++; continue; }
     ids.add(x.id); txns.push(x); res.added.push(x);
   }
   save(); render();
   return res;
 }
 
+/* ---------- Payment notifications (GPay, PhonePe, bank apps, email app) ---------- */
+let notifInfo = store.get('kh_notif', null);   // {last: time of the newest notification read}
+const hasNotifAccess = () => !!(AND && AND.hasNotificationAccess && AND.hasNotificationAccess());
+function txMs(t){ return t.at || Date.parse(t.date + 'T' + (t.time || '12:00') + ':00') || t.added; }
+// The same payment seen through another channel: same amount and kind, within 15 minutes, from a different source.
+function findTwin(x){
+  const ms = txMs(x);
+  return txns.find(t => t.id !== x.id && t.source !== 'manual' && t.source !== x.source
+    && t.amount === x.amount && (t.kind || 'debit') === x.kind && Math.abs(txMs(t) - ms) <= 15 * 60000);
+}
+// Keep the one entry, but borrow the better shop name if the first sighting had none.
+function mergeTwin(twin, x, low){
+  if (twin.shop === 'Unknown' && x.shop !== 'Unknown'){
+    twin.shop = x.shop;
+    if (twin.needsReview){ const c = guessCategory(x.shop, low); if (c){ twin.category = c; twin.needsReview = false; } }
+    if (isSkipped(x.shop, low)) twin.skip = true;
+  }
+}
+function addFromNotifs(list){
+  const res = {added: [], dup: 0, skipped: []};
+  const ids = new Set([...txns.map(x => x.id), ...deleted]);
+  let newest = notifInfo ? notifInfo.last : 0;
+  for (const m of list){
+    const body = (m.body || '').trim(); if (!body) continue;
+    newest = Math.max(newest, m.time || 0);
+    const p = parseSMS(body); if (!p) continue;
+    if (p.skip){ res.skipped.push({msg: body, why: p.skip}); continue; }
+    const x = p.txn, at = smsWhen(m.time);
+    x.date = at.date; x.time = at.time; x.at = m.time; x.source = 'notif'; x.via = m.app || '';
+    x.id = 'n' + hash(body.toLowerCase() + '|' + m.time);
+    if (ids.has(x.id)){ res.dup++; continue; }
+    const twin = findTwin(x);   // already seen by SMS, or by another app's notification?
+    if (twin){ mergeTwin(twin, x, body.toLowerCase()); res.dup++; continue; }
+    ids.add(x.id); txns.push(x); res.added.push(x);
+  }
+  if (newest){ notifInfo = {last: newest}; store.set('kh_notif', notifInfo); }
+  save(); render();
+  return res;
+}
+function readNotifs(manual){
+  if (!hasNotifAccess() || !AND.readNotifications) return null;
+  try {
+    const since = notifInfo ? notifInfo.last - 60000 : Date.now() - scanMonths * 30 * 864e5;
+    return addFromNotifs(JSON.parse(AND.readNotifications(since)));
+  } catch(e){ toast('Could not read notifications: ' + e.message); return null; }
+}
+// Called from Android the moment a payment notification arrives while the app is open.
+window.onNewNotification = () => {
+  const r = readNotifs(false);
+  if (r && r.added.length) toast(`✅ ${r.added.length} new payment${r.added.length === 1 ? '' : 's'} from app notifications`);
+};
+
 function scanInbox(since, manual){
   if (!AND || scanning) return;
   if (!AND.hasSmsPermission()){
     if (manual){ pendingScan = since; AND.requestSmsPermission(); }
+    else readNotifs(false);
     return;
   }
   scanning = true; renderScan();
@@ -894,6 +1189,8 @@ function scanInbox(since, manual){
       const list = JSON.parse(AND.readSms(since));
       if (list.error) throw new Error(list.error);
       const r = addFromInbox(list);
+      const rn = readNotifs(manual);
+      if (rn){ r.added.push(...rn.added); r.dup += rn.dup; }
       scanInfo = {last: Date.now()}; store.set('kh_scan', scanInfo);
       if (manual){ missed = r.missed.slice(-30).reverse(); $('#scanResult').innerHTML = scanResultHTML(r, list.length); $('#missList').innerHTML = ''; }
       const n = r.added.length;
@@ -905,7 +1202,7 @@ function scanInbox(since, manual){
 }
 const scanMonthsBack = () => scanInbox(Date.now() - scanMonths * 30 * 864e5, true);
 // After the first scan, new SMS are picked up whenever the app is opened.
-const scanNew = manual => { if (scanInfo) scanInbox(scanInfo.last - 2 * 864e5, manual); };
+const scanNew = manual => { if (scanInfo) scanInbox(scanInfo.last - 2 * 864e5, manual); else readNotifs(manual); };
 
 window.onSmsPermission = (ok, canAskAgain) => {
   const since = pendingScan; pendingScan = null;
@@ -917,8 +1214,7 @@ window.onSmsPermission = (ok, canAskAgain) => {
 };
 
 function scanResultHTML(r, total){
-  const rev = r.added.filter(x => x.needsReview).length;
-  let h = `<div>✅ <b>${r.added.length}</b> payment${r.added.length === 1 ? '' : 's'} added${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  let h = addedLine(r);
   if (r.dup) h += `<div class="muted">↩️ ${r.dup} already in the app — skipped</div>`;
   if (r.skipped.length) h += `<div class="muted">⏭️ ${r.skipped.length} not spending (money received, OTPs, reminders)</div>`;
   if (!total) h += '<div class="muted">No messages with an amount were found in this period.</div>';
@@ -941,6 +1237,18 @@ function renderScan(){
   $('#wordSuggest').innerHTML = SUGGEST_WORDS.filter(w => !words.includes(w)).map(w => `<button class="schip" data-addword="${esc(w)}">+ ${esc(w)}</button>`).join('')
     || '<span class="small muted">You’ve added them all.</span>';
   document.querySelectorAll('#monthsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.m === scanMonths));
+  $('#creditsOn').checked = creditsOn;
+  $('#inWordsBox').style.display = creditsOn ? 'block' : 'none';
+  $('#inWordChips').innerHTML = inWords.map(w => `<span class="wchip">${esc(w)}<button data-delinword="${esc(w)}" aria-label="Remove ${esc(w)}">✕</button></span>`).join('')
+    || '<div class="small muted">No words yet — add at least one.</div>';
+  $('#inWordSuggest').innerHTML = SUGGEST_IN_WORDS.filter(w => !inWords.includes(w)).map(w => `<button class="schip" data-addinword="${esc(w)}">+ ${esc(w)}</button>`).join('')
+    || '<span class="small muted">You’ve added them all.</span>';
+  const nl = $('#notifLine');
+  if (!AND || !AND.hasNotificationAccess) nl.innerHTML = '';
+  else if (hasNotifAccess()) nl.innerHTML = `<div class="perm ok">✅ Reading payment notifications${notifInfo ? ' · last one ' + ago(notifInfo.last) : ''}</div>`;
+  else nl.innerHTML = `<div class="perm no">🔕 Not reading notifications yet</div>
+    <div class="btns"><button class="btn" id="notifBtn">Turn on notification access</button></div>
+    <p class="small muted" style="margin:6px 0 0">Android opens its <b>Notification access</b> page — switch on <b>Kharcha</b> there. Every app except payment, bank and email apps is ignored, and nothing leaves the phone.</p>`;
   const b = $('#scanBtn'); b.disabled = scanning || !words.length;
   b.textContent = scanning ? 'Scanning…' : `🔍 Scan last ${scanMonths} month${scanMonths === 1 ? '' : 's'}`;
   // Home
@@ -948,12 +1256,14 @@ function renderScan(){
   $('#scanLine').style.display = scanInfo ? 'flex' : 'none';
   if (scanInfo) $('#scanText').textContent = scanning ? 'Checking SMS…' : '📩 SMS checked ' + ago(scanInfo.last);
 }
-function addWord(w){
+function addWord(w){ addWordTo('out', w); }
+function addWordTo(kind, w){
   w = (w || '').toLowerCase().trim().replace(/\s+/g, ' ');
   if (!w) return toast('Type a word first');
   if (w.length < 2 || !/^[a-z][a-z .\/-]*$/.test(w)) return toast('Use letters only, like “debited”');
-  if (words.includes(w)) return toast(`“${w}” is already there`);
-  words.push(w); store.set('kh_words', words); renderScan();
+  const list = kind === 'in' ? inWords : words;
+  if (list.includes(w)) return toast(`“${w}” is already there`);
+  list.push(w); store.set(kind === 'in' ? 'kh_in_words' : 'kh_words', list); renderScan();
   toast(`Added “${w}” — tap Scan to look again`);
 }
 function ago(t){
@@ -964,6 +1274,13 @@ function ago(t){
 }
 
 $('#addWord').onclick = () => { addWord($('#newWord').value); $('#newWord').value = ''; };
+$('#addInWord').onclick = () => { addWordTo('in', $('#newInWord').value); $('#newInWord').value = ''; };
+$('#newInWord').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#addInWord').click(); } };
+$('#inWordSuggest').onclick = e => { const b = e.target.closest('[data-addinword]'); if (b) addWordTo('in', b.dataset.addinword); };
+$('#inWordChips').onclick = e => {
+  const b = e.target.closest('[data-delinword]'); if (!b) return;
+  inWords = inWords.filter(w => w !== b.dataset.delinword); store.set('kh_in_words', inWords); renderScan();
+};
 $('#newWord').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#addWord').click(); } };
 $('#wordSuggest').onclick = e => { const b = e.target.closest('[data-addword]'); if (b) addWord(b.dataset.addword); };
 $('#wordChips').onclick = e => {
@@ -972,11 +1289,16 @@ $('#wordChips').onclick = e => {
 };
 $('#monthsSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; scanMonths = +b.dataset.m; store.set('kh_scan_months', scanMonths); renderScan(); };
 $('#scanBtn').onclick = scanMonthsBack;
+$('#creditsOn').onchange = e => {
+  creditsOn = e.target.checked; store.set('kh_credits', creditsOn); render();
+  toast(creditsOn ? 'Money coming in will be read too — tap Scan' : 'Only spending will be read');
+};
 $('#scanResult').onclick = e => {
   if (e.target.id === 'showMissed'){ e.preventDefault(); renderMissed(); }
   if (e.target.id === 'openAppSettings') AND.openAppSettings();
 };
 $('#scanNowHome').onclick = () => scanNew(true);
+$('#notifLine').onclick = e => { if (e.target.id === 'notifBtn') AND.openNotificationAccess(); };
 $('#startCard').onclick = () => go('settings');
 
 /* ---------- Theme (dark by default) ---------- */
@@ -997,6 +1319,8 @@ if (!store.get('kh_intro', 0)) showIntro();
 /* ---------- Android back button & reopening ---------- */
 window.onAndroidBack = () => {
   if ($('#intro').classList.contains('on')){ if (store.get('kh_intro', 0)){ $('#intro').classList.remove('on'); return true; } return false; }
+  if ($('#catSheetBg').classList.contains('on')){ closeCatSheet(null); return true; }
+  for (const id of ['skipSheetBg', 'rulesSheetBg']) if ($('#' + id).classList.contains('on')){ hidePanel(id); return true; }
   if ($('#sheetBg').classList.contains('on')){ closeSheet(); return true; }
   if (currentView !== 'home'){ go('home'); return true; }
   return false;

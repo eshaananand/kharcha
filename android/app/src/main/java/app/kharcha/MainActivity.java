@@ -3,6 +3,10 @@ package app.kharcha;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -13,7 +17,9 @@ import android.os.Bundle;
 import android.provider.Telephony;
 import android.view.View;
 import android.view.WindowInsets;
+import android.app.AlertDialog;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsResult;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -60,6 +66,10 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    // Fired by NotifListener when a payment notification arrives while the app is open.
+    private final BroadcastReceiver newNotif = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { js("window.onNewNotification && onNewNotification()"); }
+    };
     private int insetTop, insetBottom;   // in CSS pixels
 
     @Override
@@ -129,6 +139,16 @@ public class MainActivity extends Activity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            // The page's confirm()/alert() boxes, with a plain "Kharcha" title instead of the web address.
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                jsDialog(message, false, result); return true;
+            }
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                jsDialog(message, true, result); return true;
+            }
+
             // <input type="file"> for "Import CSV"
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
@@ -146,6 +166,16 @@ public class MainActivity extends Activity {
 
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(START_URL);
+    }
+
+    private void jsDialog(String message, boolean askCancel, JsResult result) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("Kharcha")
+                .setMessage(message)
+                .setPositiveButton("OK", (d, w) -> result.confirm())
+                .setOnCancelListener(d -> result.cancel());
+        if (askCancel) b.setNegativeButton("Cancel", (d, w) -> result.cancel());
+        b.show();
     }
 
     private void applyTheme(boolean light) {
@@ -188,12 +218,44 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public boolean hasSmsPermission() { return hasSms(); }
 
-        @JavascriptInterface public String appVersion() { return "1.0"; }
+        @JavascriptInterface public String appVersion() { return "1.1"; }
 
         /** "dark" or "light": remembered, and applied to the status bar, nav bar and window background. */
         @JavascriptInterface public void setTheme(String t) {
             getSharedPreferences("kharcha", MODE_PRIVATE).edit().putString("theme", t).apply();
             runOnUiThread(() -> applyTheme("light".equals(t)));
+        }
+
+        /** Is "Notification access" switched on for Kharcha? */
+        @JavascriptInterface public boolean hasNotificationAccess() {
+            String on = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+            return on != null && on.contains(getPackageName() + "/");
+        }
+
+        /** Opens Android's Notification access page (straight to Kharcha's row on Android 11+). */
+        @JavascriptInterface public void openNotificationAccess() {
+            runOnUiThread(() -> {
+                ComponentName me = new ComponentName(MainActivity.this, NotifListener.class);
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, me.flattenToString()));
+                        return;
+                    }
+                } catch (Exception ignored) {}
+                try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+                catch (ActivityNotFoundException e) { Toast.makeText(MainActivity.this, "Open Settings → Notifications → Notification access → Kharcha", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
+        /** Payment notifications caught since `sinceMillis`, as JSON [{app, body, time}]. */
+        @JavascriptInterface public String readNotifications(double sinceMillis) {
+            JSONArray all = NotifListener.read(getSharedPreferences(NotifListener.PREFS, MODE_PRIVATE)), out = new JSONArray();
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject o = all.optJSONObject(i);
+                if (o != null && o.optLong("time") >= (long) sinceMillis) out.put(o);
+            }
+            return out.toString();
         }
 
         @JavascriptInterface public void openAppSettings() {
@@ -276,7 +338,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        IntentFilter f = new IntentFilter(NotifListener.ACTION_NEW);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(newNotif, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(newNotif, f);
         if (web != null) web.evaluateJavascript("window.onAndroidResume && onAndroidResume()", null);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        try { unregisterReceiver(newNotif); } catch (Exception ignored) {}
     }
 
     @Override
