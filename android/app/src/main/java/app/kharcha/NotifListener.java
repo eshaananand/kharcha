@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
+import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
@@ -87,19 +88,42 @@ public class NotifListener extends NotificationListenerService {
         if (ex == null) return;
 
         String title = str(ex.getCharSequence(Notification.EXTRA_TITLE));
+        if (title.isEmpty()) title = str(ex.getCharSequence(Notification.EXTRA_TITLE_BIG));
+        // The expanded text has the full sentence; the collapsed one is often just "Payment successful".
         String text = str(ex.getCharSequence(Notification.EXTRA_BIG_TEXT));
         if (text.isEmpty()) text = str(ex.getCharSequence(Notification.EXTRA_TEXT));
+        // Some apps put the amount only in the small grey line under the text.
+        for (String k : new String[]{Notification.EXTRA_SUB_TEXT, Notification.EXTRA_SUMMARY_TEXT, Notification.EXTRA_INFO_TEXT}) {
+            String extra = str(ex.getCharSequence(k));
+            if (!extra.isEmpty() && !text.contains(extra)) text = (text + " " + extra).trim();
+        }
 
         List<String> bodies = new ArrayList<>();
-        if (!text.isEmpty()) bodies.add((title.isEmpty() ? "" : title + ". ") + text);
         // "3 new messages" style notifications list each email on its own line.
         CharSequence[] lines = ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
         if (lines != null) for (CharSequence l : lines) { String s = str(l); if (!s.isEmpty()) bodies.add(s); }
+        // Chat-style notifications (one bubble per payment, like GPay's "2 new messages") keep each
+        // message in its own bundle. The plain text field then only repeats the newest bubble,
+        // so it is used only when there are no bubbles and no lines.
+        for (String k : new String[]{Notification.EXTRA_MESSAGES, Notification.EXTRA_HISTORIC_MESSAGES}) {
+            Parcelable[] msgs = ex.getParcelableArray(k);
+            if (msgs == null) continue;
+            for (Parcelable m : msgs) {
+                if (!(m instanceof Bundle)) continue;
+                String s = str(((Bundle) m).getCharSequence("text"));
+                if (!s.isEmpty()) bodies.add(s);
+            }
+        }
+        if (bodies.isEmpty() && !text.isEmpty()) bodies.add((title.isEmpty() ? "" : title + ". ") + text);
 
         String app = appName(sbn.getPackageName());
+        // Test builds: notifications posted from the Mac all come from "Shell"; their title stands in for the app.
+        if ("com.android.shell".equals(sbn.getPackageName()) && !title.isEmpty()) app = title;
         boolean added = false;
+        List<String> seen = new ArrayList<>();
         for (String body : bodies) {
-            if (!MONEY.matcher(body).find()) continue;
+            if (seen.contains(body) || !MONEY.matcher(body).find()) continue;
+            seen.add(body);
             added |= store(sbn.getPackageName(), app, body, sbn.getPostTime());
         }
         if (added) sendBroadcast(new Intent(ACTION_NEW).setPackage(getPackageName()));

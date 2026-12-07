@@ -1128,10 +1128,13 @@ function addFromInbox(list){
 let notifInfo = store.get('kh_notif', null);   // {last: time of the newest notification read}
 const hasNotifAccess = () => !!(AND && AND.hasNotificationAccess && AND.hasNotificationAccess());
 function txMs(t){ return t.at || Date.parse(t.date + 'T' + (t.time || '12:00') + ':00') || t.added; }
-// The same payment seen through another channel: same amount and kind, within 15 minutes, from a different source.
+// The same payment seen through another channel: same amount and kind, within 15 minutes, from a different
+// channel. SMS, a GPay notification and a Gmail notification are three channels; two bubbles from the same
+// app are not (two equal payments in one app stay two).
+const channel = t => t.source === 'notif' ? 'notif:' + (t.via || '') : t.source;
 function findTwin(x){
   const ms = txMs(x);
-  return txns.find(t => t.id !== x.id && t.source !== 'manual' && t.source !== x.source
+  return txns.find(t => t.id !== x.id && t.source !== 'manual' && channel(t) !== channel(x)
     && t.amount === x.amount && (t.kind || 'debit') === x.kind && Math.abs(txMs(t) - ms) <= 15 * 60000);
 }
 // Keep the one entry, but borrow the better shop name if the first sighting had none.

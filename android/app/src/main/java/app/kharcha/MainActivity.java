@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public boolean hasSmsPermission() { return hasSms(); }
 
-        @JavascriptInterface public String appVersion() { return "1.1"; }
+        @JavascriptInterface public String appVersion() { return "1.2"; }
 
         /** "dark" or "light": remembered, and applied to the status bar, nav bar and window background. */
         @JavascriptInterface public void setTheme(String t) {
