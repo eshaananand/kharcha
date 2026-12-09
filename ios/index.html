@@ -95,6 +95,11 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 .search{margin-bottom:8px}
 .result{font-size:13px;margin-top:10px}
 .result div{padding:3px 0}
+.egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.egrid button{border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:22px;line-height:1;padding:7px 0}
+.egrid button.on{border-color:var(--accent);background:var(--accent-soft)}
+.wchip{display:inline-flex;align-items:center;gap:4px;margin:0 6px 6px 0;padding:6px 6px 6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--text);font-size:14px;font-weight:500}
+.wchip button{border:0;background:none;color:var(--muted);font-size:15px;padding:0 6px}
 /* "New payments added" dialog */
 .added-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25;display:none;align-items:center;justify-content:center;padding:20px}
 .added-bg.on{display:flex}
@@ -207,6 +212,7 @@ nav.tabs .i{font-size:21px;line-height:1.1}
         <div><label>Paid with</label><select id="mVia"><option>Cash</option><option>Credit card</option><option>Debit card</option><option>UPI</option><option>Net banking</option><option>Other</option></select></div>
       </div>
       <div id="mCardRow" style="display:none"><label>Which card</label><select id="mCard"></select></div>
+      <label class="check"><input type="checkbox" id="mRemember" checked> Always use this category for this name</label>
       <button class="btn full" style="margin-top:12px" id="mAdd">Add expense</button>
     </div>
 
@@ -217,8 +223,18 @@ nav.tabs .i{font-size:21px;line-height:1.1}
         <input id="newCatEmoji" placeholder="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Emoji">
         <input id="newCatName" placeholder="New category, e.g. Health" maxlength="24">
       </div>
-      <button class="btn full" style="margin-top:8px" id="newCatAdd">Add category</button>
+      <div class="small muted" style="margin-top:6px">Tap the icon box to choose an icon, or type any emoji in it.</div>
+      <div class="egrid" id="newCatGrid" style="display:none"></div>
+      <button class="btn full" style="margin-top:10px" id="newCatAdd">Add category</button>
       <p class="small muted" style="margin:8px 0 0">Categories you add can be deleted with ✕. Their payments move to Others.</p>
+    </div>
+
+    <div class="card" id="skipOpen" style="cursor:pointer">
+      <div class="row between"><div><b>🚫 Skip list</b><div class="small muted" id="skipSummary" style="margin-top:2px"></div></div><div style="font-size:22px">›</div></div>
+    </div>
+
+    <div class="card" id="rulesOpen" style="cursor:pointer">
+      <div class="row between"><div><b>🧠 Remembered shops</b><div class="small muted" id="rulesSummary" style="margin-top:2px"></div></div><div style="font-size:22px">›</div></div>
     </div>
 
     <div class="card">
@@ -264,8 +280,43 @@ nav.tabs .i{font-size:21px;line-height:1.1}
     <div class="sms" id="sRaw"></div>
     <div class="btns">
       <button class="btn danger" id="sDel">Delete</button>
+      <button class="btn ghost" id="sSkip">🚫 Skip name</button>
       <button class="btn" id="sSave">Save</button>
     </div>
+  </div>
+</div>
+
+<!-- Skip list panel -->
+<div class="sheet-bg" id="skipSheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>🚫 Skip list</h3><button class="btn ghost" data-close="skipSheetBg" style="padding:6px 10px">✕</button></div>
+    <p class="small muted" style="margin:4px 0 10px">Payments to these names are not counted — for example your own other account, or a friend you settle up with. Add a name here, or tap <b>Skip</b> on a payment. Tap ✕ to count a name again.</p>
+    <div id="skipChips"></div>
+    <div class="row" style="margin-top:4px">
+      <input id="newSkip" placeholder="Name, e.g. Rahul or myname@okaxis" maxlength="40">
+      <button class="btn" id="addSkip" style="flex:none">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remembered shops panel -->
+<div class="sheet-bg" id="rulesSheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>🧠 Remembered shops</h3><button class="btn ghost" data-close="rulesSheetBg" style="padding:6px 10px">✕</button></div>
+    <p class="small muted" style="margin:4px 0 10px">When you pick a category for a name once, it's remembered here, so the same name is sorted on its own next time. Tap ✕ to forget one.</p>
+    <div id="rulesList"></div>
+  </div>
+</div>
+
+<!-- New category sheet -->
+<div class="sheet-bg" id="catSheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="row between"><h3>New category</h3><button class="btn ghost" id="cClose" style="padding:6px 10px">✕</button></div>
+    <label>Name</label><input id="cName" placeholder="e.g. Health, Gifts, Education" maxlength="24">
+    <label>Icon</label>
+    <div class="row"><input id="cEmoji" placeholder="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Emoji"><span class="small muted">Tap the icon to choose another, or type any emoji</span></div>
+    <div class="egrid" id="cGrid" style="display:none"></div>
+    <div class="btns"><button class="btn" id="cAdd">Add category</button></div>
   </div>
 </div>
 
@@ -315,6 +366,14 @@ const store = {
 let txns = store.get('kh_txns', []);
 let rules = store.get('kh_rules', {});   // shopKey → category (learned from you)
 let customCats = store.get('kh_cats', []); // categories you added: [{id, e, c}]
+let skipNames = store.get('kh_skip', []);    // names whose payments are hidden (self transfers, friends you settle up with…)
+const live = () => txns.filter(x => !x.skip);           // what the app shows: payments to skipped names are hidden
+const nameRe = n => new RegExp('(^|[^a-z0-9])' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+') + '($|[^a-z0-9])', 'i');
+// Is this payment to a name on the skip list? Matches the shop name, or the name written anywhere in the SMS.
+function isSkipped(shop, low){
+  const sk = shopKey(shop);
+  return skipNames.some(n => { const k = shopKey(n); return !!k && ((sk && sk.includes(k)) || (!!low && nameRe(n).test(low))); });
+}
 const save = () => { store.set('kh_txns', txns); store.set('kh_rules', rules); store.set('kh_cats', customCats); };
 
 function refreshCats(){
@@ -340,12 +399,39 @@ function deleteCategory(id){
   for (const k in rules) if (rules[k] === id) delete rules[k];
   save(); refreshCats();
 }
-function askNewCategory(){
-  const name = prompt('New category name (e.g. Health, Gifts, Education):');
-  if (!name || !name.trim()) return null;
-  const emoji = prompt('Pick an emoji for it (optional):', '🏷️');
-  return addCategory(name, emoji);
+// Icons offered when you make a category (you can still type any emoji).
+const CAT_ICONS = ['🏷️','🏥','💊','🩺','🎁','🎓','📚','✏️','🐶','🐱','👶','👵','💇','👗','💄','👟','🏋️','⚽','🏏','🎮','🎬','🎵','🎨','📷',
+  '✈️','🏨','🏖️','🛒','🧾','🔧','🚗','🛵','🚌','⛽','☕','🍺','🍰','🍎','💻','📱','🎉','🙏','💝','🏦','💳','💰','📦','🧹','🌿','🐾','🏡','🪔','🎂','🍼','🧸','🚬'];
+const emojiGridHTML = cur => CAT_ICONS.map(e => `<button type="button" data-e="${e}" class="${e === cur ? 'on' : ''}">${e}</button>`).join('');
+// Wire an icon grid to its small emoji box: tapping an icon fills the box; typing in the box updates the highlight.
+function bindEmojiGrid(grid, input){
+  grid.innerHTML = emojiGridHTML(input.value.trim());
+  grid.style.display = 'none';   // only shown when the icon box is tapped
+  const mark = () => grid.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.e === input.value.trim()));
+  grid.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; input.value = b.dataset.e; mark(); grid.style.display = 'none'; };
+  input.onclick = () => { grid.style.display = grid.style.display === 'none' ? 'grid' : 'none'; input.blur(); };
+  input.oninput = mark;
 }
+// Opens the "New category" sheet; calls done(id) with the new category's name, or done(null) if closed.
+let catSheetDone = null;
+function openCatSheet(done){
+  catSheetDone = done;
+  $('#cName').value = ''; $('#cEmoji').value = '🏷️'; bindEmojiGrid($('#cGrid'), $('#cEmoji'));
+  $('#catSheetBg').classList.add('on'); $('#catSheetBg .sheet').scrollTop = 0;
+  setTimeout(() => $('#cName').focus(), 50);
+}
+function closeCatSheet(id){ $('#catSheetBg').classList.remove('on'); const cb = catSheetDone; catSheetDone = null; if (cb) cb(id || null); }
+$('#cClose').onclick = () => closeCatSheet(null);
+$('#catSheetBg').onclick = e => { if (e.target.id === 'catSheetBg') closeCatSheet(null); };
+$('#cAdd').onclick = () => {
+  const name = $('#cName').value;
+  if (!name.trim()) return toast('Type a category name');
+  const exists = CATS.some(c => c.id.toLowerCase() === name.trim().toLowerCase());
+  const id = addCategory(name, $('#cEmoji').value);
+  toast(exists ? `“${id}” already exists` : `Category “${id}” added`);
+  closeCatSheet(id);
+};
+$('#cName').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#cAdd').click(); } };
 refreshCats();
 
 const pad = n => String(n).padStart(2, '0');
@@ -449,7 +535,7 @@ function parseSMS(raw){
     date: parseDate(t) || todayISO(),
     time: parseTime(t),
     type: parseType(low),
-    category, needsReview: !category,
+    category, needsReview: !category, skip: isSkipped(shop, low),
     note: '', raw: raw.trim(), source: 'sms', added: Date.now(),
   }};
 }
@@ -492,15 +578,17 @@ function addFromText(text){
   return res;
 }
 function resultHTML(r){
-  const rev = r.added.filter(x => x.needsReview).length;
-  let h = `<div>✅ <b>${r.added.length}</b> payment${r.added.length === 1 ? '' : 's'} added${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  const shown = r.added.filter(x => !x.skip), hidden = r.added.length - shown.length;
+  const rev = shown.filter(x => x.needsReview).length;
+  let h = `<div>✅ <b>${shown.length}</b> payment${shown.length === 1 ? '' : 's'} added${rev ? ` · <b>${rev}</b> need${rev === 1 ? 's' : ''} a category` : ''}</div>`;
+  if (hidden) h += `<div class="muted">🚫 ${hidden} to a name on your skip list — not counted</div>`;
   if (r.dup) h += `<div class="muted">↩️ ${r.dup} already added before — skipped</div>`;
   for (const s of r.skipped) h += `<div class="muted">⏭️ Skipped (${esc(s.why)}): ${esc(s.msg.replace(/\s+/g, ' ').slice(0, 60))}…</div>`;
   return h;
 }
 
 /* ---------- Rendering ---------- */
-function monthTx(){ return txns.filter(x => x.date.startsWith(viewMonth)); }
+function monthTx(){ return live().filter(x => x.date.startsWith(viewMonth)); }
 function sortTx(a){ return a.sort((x, y) => (y.date + (y.time || '')).localeCompare(x.date + (x.time || '')) || y.added - x.added); }
 function catOf(x){ return x.needsReview ? UNSURE : (CAT[x.category] || CAT.Others); }
 function txRow(x, showDate){
@@ -522,7 +610,7 @@ function renderHome(){
   const isCur = viewMonth === todayISO().slice(0, 7);
   const elapsed = isCur ? new Date().getDate() : daysIn;
   $('#mTotal').textContent = inr(total);
-  $('#tToday').textContent = inr(txns.filter(x => x.date === todayISO()).reduce((s, x) => s + x.amount, 0));
+  $('#tToday').textContent = inr(live().filter(x => x.date === todayISO()).reduce((s, x) => s + x.amount, 0));
   $('#tAvg').textContent = inr(Math.round(total / Math.max(1, elapsed)));
   $('#tCount').textContent = mt.length;
 
@@ -543,7 +631,7 @@ function renderHome(){
 
   // Last 3 days (today, yesterday, the day before), whatever month is being viewed
   const days = [0, 1, 2].map(n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; });
-  const dayData = days.map(day => { const xs = txns.filter(x => x.date === day); return {day, xs, total: xs.reduce((s, x) => s + x.amount, 0)}; });
+  const dayData = days.map(day => { const xs = live().filter(x => x.date === day); return {day, xs, total: xs.reduce((s, x) => s + x.amount, 0)}; });
   const dayMax = Math.max(...dayData.map(d => d.total), 1);
   $('#last3').innerHTML = dayData.map(({day, xs, total}, i) => {
     const d = new Date(day + 'T00:00');
@@ -557,7 +645,7 @@ function renderHome(){
       <div class="amt">${inr(total)}</div></div>`;
   }).join('');
 
-  const pending = txns.filter(x => x.needsReview).length;
+  const pending = live().filter(x => x.needsReview).length;
   $('#reviewNudge').style.display = pending ? 'block' : 'none';
   $('#nudgeText').textContent = `❓ ${pending} payment${pending === 1 ? '' : 's'} need${pending === 1 ? 's' : ''} a category`;
 }
@@ -578,7 +666,7 @@ function renderList(){
 }
 
 function renderReview(){
-  const a = sortTx(txns.filter(x => x.needsReview));
+  const a = sortTx(live().filter(x => x.needsReview));
   $('#badge').textContent = a.length || '';
   if (!a.length){ $('#reviewList').innerHTML = '<div class="empty"><div class="e">🎉</div>All sorted! Nothing to review.</div>'; return; }
   $('#reviewList').innerHTML = a.map(x => `<div class="card" data-rid="${esc(x.id)}">
@@ -586,7 +674,7 @@ function renderReview(){
     <div class="small muted">${new Date(x.date + 'T00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'})}${x.time ? ' · ' + x.time : ''} · ${esc(x.type)}</div></div>
     <div style="font-weight:800;font-size:19px">${inr(x.amount)}</div></div>
     <div class="small" style="margin-top:8px">Which category is this?</div>
-    <div class="catgrid">${CATS.map(c => `<button data-pick="${c.id}"><span class="e">${c.e}</span>${c.id}</button>`).join('')}<button data-new="1"><span class="e">➕</span>New</button><button data-edit="1"><span class="e">✏️</span>Edit</button></div>
+    <div class="catgrid">${CATS.map(c => `<button data-pick="${c.id}"><span class="e">${c.e}</span>${c.id}</button>`).join('')}<button data-new="1"><span class="e">➕</span>New</button><button data-edit="1"><span class="e">✏️</span>Edit</button><button data-skip="1"><span class="e">🚫</span>Skip</button></div>
     ${x.raw ? `<div class="sms">${esc(x.raw)}</div>` : ''}
   </div>`).join('');
 }
@@ -596,18 +684,65 @@ function render(){
   $('#monthLabel').textContent = new Date(y, m - 1, 1).toLocaleDateString('en-IN', {month: 'short', year: 'numeric'});
   $('#monthnav').style.visibility = (currentView === 'home' || currentView === 'list') ? 'visible' : 'hidden';
   $('#title').textContent = {home: 'Kharcha', list: 'All payments', review: 'Review', add: 'Add & Sync'}[currentView];
-  renderHome(); renderList(); renderReview(); renderCatManager();
+  renderHome(); renderList(); renderReview(); renderCatManager(); renderSkips(); renderRules();
 }
 
 /* ---------- Actions ---------- */
 function setCategory(id, cat, remember){
   const x = txns.find(t => t.id === id); if (!x) return;
   x.category = cat; x.needsReview = false;
-  const key = shopKey(x.shop);
-  if (remember && key && key !== 'unknown'){
-    rules[key] = cat;
-    txns.forEach(t => { if (t.needsReview && shopKey(t.shop) === key){ t.category = cat; t.needsReview = false; } });
-  }
+  if (remember) rememberRule(x.shop, cat);
+}
+// Remember "this name → this category", and sort any waiting payments with the same name right away.
+function rememberRule(shop, cat){
+  const key = shopKey(shop);
+  if (!key || key === 'unknown') return;
+  rules[key] = cat;
+  txns.forEach(t => { if (t.needsReview && shopKey(t.shop) === key){ t.category = cat; t.needsReview = false; } });
+}
+// A readable name for a remembered rule (rules are stored by a squashed key like "rajeshkumar").
+function ruleName(key){ const t = txns.find(x => shopKey(x.shop) === key); return t ? t.shop : key; }
+function renderRules(){
+  const keys = Object.keys(rules).sort((a, b) => ruleName(a).localeCompare(ruleName(b)));
+  $('#rulesSummary').textContent = keys.length ? `${keys.length} shop${keys.length === 1 ? '' : 's'} sorted on their own` : 'Nothing remembered yet';
+  $('#rulesList').innerHTML = keys.length ? keys.map(k => { const c = CAT[rules[k]] || CAT.Others;
+    return `<span class="wchip">${esc(ruleName(k))} <span class="muted">→ ${c.e} ${esc(c.id)}</span><button data-delrule="${esc(k)}" aria-label="Forget ${esc(ruleName(k))}">✕</button></span>`; }).join('')
+    : '<div class="small muted">Nothing remembered yet. Pick a category in <b>Review</b>, or add an expense by hand.</div>';
+}
+
+/* ---------- Skip list ---------- */
+// Re-check every SMS payment against the skip list. Returns how many are hidden now.
+function applySkips(){
+  let n = 0;
+  txns.forEach(x => { if (x.source === 'manual') return; x.skip = isSkipped(x.shop, (x.raw || '').toLowerCase().replace(/\s+/g, ' ')); if (x.skip) n++; });
+  return n;
+}
+function addSkipName(name){
+  name = (name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const key = shopKey(name);
+  if (!key) return toast('Type a name first');
+  if (key === 'unknown') return toast('This payment has no name to skip');
+  if (skipNames.some(n => shopKey(n) === key)) return toast(`“${name}” is already on the skip list`);
+  skipNames.push(name); store.set('kh_skip', skipNames);
+  const before = txns.filter(x => x.skip).length, after = applySkips();
+  save(); render();
+  const n = after - before;
+  toast(n ? `Skipping “${name}” — ${n} payment${n === 1 ? '' : 's'} hidden` : `Skipping “${name}” from now on`);
+}
+function removeSkipName(name){
+  skipNames = skipNames.filter(n => n !== name); store.set('kh_skip', skipNames);
+  applySkips(); save(); render(); toast(`“${name}” is counted again`);
+}
+function renderSkips(){
+  $('#skipSummary').textContent = skipNames.length ? `${skipNames.length} name${skipNames.length === 1 ? '' : 's'} not counted` : 'Names whose payments are not counted';
+  $('#skipChips').innerHTML = skipNames.length ? skipNames.map(n => `<span class="wchip">${esc(n)}<button data-delskip="${esc(n)}" aria-label="Count ${esc(n)} again">✕</button></span>`).join('')
+    : '<div class="small muted">No names yet.</div>';
+}
+function confirmSkip(id){
+  const x = txns.find(t => t.id === id); if (!x) return;
+  if (shopKey(x.shop) === 'unknown') return toast('This payment has no name to skip');
+  if (!confirm(`Skip “${x.shop}”?\n\nThis payment, and any future ones to this name, will not be counted. You can undo this in Settings → Skip list.`)) return;
+  addSkipName(x.shop);
 }
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
 
@@ -634,6 +769,7 @@ function openSheet(id){
   if (![...via.options].some(o => o.value === x.type)) via.add(new Option(x.type, x.type));
   via.value = x.type;
   fillCardPick('#sCardRow', '#sCard', x.type, x.card);
+  $('#sSkip').style.display = x.source === 'manual' ? 'none' : '';   // hand-added expenses have no SMS name to skip
   $('#sRaw').textContent = x.raw || 'Added by hand'; $('#sRaw').style.display = 'block';
   $('#sheetBg').classList.add('on');
 }
@@ -641,11 +777,12 @@ function closeSheet(){ $('#sheetBg').classList.remove('on'); editingId = null; }
 
 // Lists the payments that were just added, grouped by day, so you can see what came in.
 function showAdded(res){
-  const xs = sortTx([...res.added]);
-  if (!xs.length) return;
+  const xs = sortTx(res.added.filter(x => !x.skip)), hidden = res.added.length - xs.length;
+  if (!xs.length){ if (hidden) toast(`🚫 ${hidden} to a name on your skip list — not counted`); return; }
   const n = xs.length, rev = xs.filter(x => x.needsReview).length;
   $('#addedTitle').textContent = `${n} new payment${n === 1 ? '' : 's'} added`;
   const notes = [];
+  if (hidden) notes.push(`${hidden} on your skip list`);
   if (res.dup) notes.push(`${res.dup} already added before`);
   if (res.skipped && res.skipped.length) notes.push(`${res.skipped.length} skipped (not spending)`);
   $('#addedSub').textContent = notes.join(' · ');
@@ -665,9 +802,9 @@ function showAdded(res){
 function closeAdded(){ $('#addedBg').classList.remove('on'); }
 
 /* ---------- CSV ---------- */
-const COLS = ['date', 'time', 'amount', 'shop', 'category', 'type', 'note', 'ref', 'source', 'raw', 'id'];
+const COLS = ['date', 'time', 'amount', 'shop', 'category', 'type', 'note', 'ref', 'source', 'raw', 'skipped', 'id'];
 const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-function toCSV(){ return [COLS.join(','), ...sortTx([...txns]).map(x => COLS.map(c => csvCell(c === 'category' && x.needsReview ? '' : x[c])).join(','))].join('\n'); }
+function toCSV(){ return [COLS.join(','), ...sortTx([...txns]).map(x => COLS.map(c => csvCell(c === 'skipped' ? (x.skip ? 'yes' : '') : c === 'category' && x.needsReview ? '' : x[c])).join(','))].join('\n'); }
 function parseCSV(text){
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++){
@@ -716,10 +853,11 @@ $('#reviewList').onclick = e => {
   const p = e.target.closest('[data-pick]');
   if (p){ setCategory(card.dataset.rid, p.dataset.pick, true); save(); render(); toast(`Saved as ${p.dataset.pick} — will remember this shop`); }
   else if (e.target.closest('[data-new]')){
-    const id = askNewCategory(); if (!id) return;
-    setCategory(card.dataset.rid, id, true); save(); render(); toast(`Saved as ${id} — will remember this shop`);
+    const rid = card.dataset.rid;
+    openCatSheet(id => { if (!id) return; setCategory(rid, id, true); save(); render(); toast(`Saved as ${id} — will remember this shop`); });
   }
   else if (e.target.closest('[data-edit]')) openSheet(card.dataset.rid);
+  else if (e.target.closest('[data-skip]')) confirmSkip(card.dataset.rid);
 };
 
 $('#readSms').onclick = () => {
@@ -762,12 +900,13 @@ fillCatSelects();
 for (const sel of [$('#mCat'), $('#sCat')]){
   sel.addEventListener('change', () => {
     if (sel.value !== '__new') return;
-    const id = askNewCategory();
-    sel.value = id || 'Others';
-    if (id){ render(); toast(`Category “${id}” added`); }
+    const before = sel.dataset.prev || 'Others';
+    openCatSheet(id => { sel.value = id || before; if (id) render(); });
   });
+  sel.addEventListener('focus', () => { if (sel.value !== '__new') sel.dataset.prev = sel.value; });
 }
 function renderCatManager(){
+  if (!$('#newCatGrid').children.length) bindEmojiGrid($('#newCatGrid'), $('#newCatEmoji'));
   $('#catManager').innerHTML = CATS.map(c => {
     const custom = customCats.some(x => x.id === c.id);
     return `<span class="chip" style="display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0">${c.e} ${esc(c.id)}${custom ? ` <button data-delcat="${esc(c.id)}" aria-label="Delete ${esc(c.id)}" style="border:0;background:none;color:var(--danger);font-size:15px;padding:0 0 0 2px">✕</button>` : ''}</span>`;
@@ -785,10 +924,12 @@ $('#newCatAdd').onclick = () => {
   if (!name.trim()) return toast('Type a category name');
   const exists = CATS.some(c => c.id.toLowerCase() === name.trim().toLowerCase());
   const id = addCategory(name, $('#newCatEmoji').value);
-  $('#newCatName').value = ''; $('#newCatEmoji').value = '';
+  $('#newCatName').value = ''; $('#newCatEmoji').value = ''; $('#newCatGrid').innerHTML = '';
   render(); toast(exists ? `“${id}” already exists` : `Category “${id}” added`);
 };
 $('#mDate').value = todayISO();
+// Typing a name you've used before picks its category for you.
+$('#mName').oninput = () => { const r = rules[shopKey($('#mName').value)]; if (r && CAT[r]) $('#mCat').value = r; };
 $('#mVia').onchange = () => fillCardPick('#mCardRow', '#mCard', $('#mVia').value);
 $('#sVia').onchange = () => fillCardPick('#sCardRow', '#sCard', $('#sVia').value, (txns.find(t => t.id === editingId) || {}).card);
 $('#mAdd').onclick = () => {
@@ -796,8 +937,11 @@ $('#mAdd').onclick = () => {
   if (!(amount > 0)) return toast('Enter an amount');
   const onCard = $('#mVia').value === 'Credit card' ? $('#mCard').value : '';
   if (onCard) store.set('kh_lastcard', onCard);
-  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now(), card: onCard});
-  save(); render(); $('#mAmt').value = ''; $('#mName').value = ''; toast(onCard ? 'Expense added, and to your card' : 'Expense added');
+  txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, skip: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now(), card: onCard});
+  const name = $('#mName').value.trim(), cat = $('#mCat').value, remember = name && $('#mRemember').checked;
+  if (remember) rememberRule(name, cat);
+  save(); render(); $('#mAmt').value = ''; $('#mName').value = '';
+  toast(remember ? `Added — “${name}” will be ${cat} from now on` : onCard ? 'Expense added, and to your card' : 'Expense added');
 };
 
 $('#sClose').onclick = closeSheet;
@@ -810,6 +954,7 @@ $('#sSave').onclick = () => {
   setCategory(x.id, $('#sCat').value, $('#sRemember').checked);
   save(); closeSheet(); render(); toast('Saved');
 };
+$('#sSkip').onclick = () => { const id = editingId; closeSheet(); confirmSkip(id); };
 $('#sDel').onclick = () => {
   if (!confirm('Delete this payment?')) return;
   txns = txns.filter(t => t.id !== editingId); save(); closeSheet(); render(); toast('Deleted');
@@ -834,11 +979,27 @@ $('#importCsv').onchange = async e => {
     const id = o.id || 'c' + hash(o.date + amount + o.shop + o.raw);
     if (ids.has(id)) continue; ids.add(id);
     const cat = CAT[o.category] ? o.category : (o.category.trim() ? addCategory(o.category) : null);
-    txns.push({id, amount, date: o.date, time: o.time, shop: o.shop || 'Unknown', category: cat, needsReview: !cat, type: o.type || 'Bank', note: o.note, ref: o.ref, source: o.source || 'csv', raw: o.raw, added: Date.now()});
+    txns.push({id, amount, date: o.date, time: o.time, shop: o.shop || 'Unknown', category: cat, needsReview: !cat, skip: (o.skipped || '').trim().toLowerCase() === 'yes', type: o.type || 'Bank', note: o.note, ref: o.ref, source: o.source || 'csv', raw: o.raw, added: Date.now()});
     n++;
   }
   save(); render(); toast(`Imported ${n} payment${n === 1 ? '' : 's'}`);
 };
+/* ---------- Skip list & Remembered shops panels ---------- */
+const showPanel = id => { $('#' + id).classList.add('on'); $('#' + id + ' .sheet').scrollTop = 0; };
+const hidePanel = id => $('#' + id).classList.remove('on');
+$('#skipOpen').onclick = () => showPanel('skipSheetBg');
+$('#rulesOpen').onclick = () => showPanel('rulesSheetBg');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => hidePanel(b.dataset.close));
+for (const id of ['skipSheetBg', 'rulesSheetBg']) $('#' + id).onclick = e => { if (e.target.id === id) hidePanel(id); };
+$('#addSkip').onclick = () => { addSkipName($('#newSkip').value); $('#newSkip').value = ''; };
+$('#newSkip').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('#addSkip').click(); } };
+$('#skipChips').onclick = e => { const b = e.target.closest('[data-delskip]'); if (b) removeSkipName(b.dataset.delskip); };
+$('#rulesList').onclick = e => {
+  const b = e.target.closest('[data-delrule]'); if (!b) return;
+  const name = ruleName(b.dataset.delrule); delete rules[b.dataset.delrule];
+  save(); render(); toast(`Forgot “${name}”`);
+};
+
 $('#clearAll').onclick = () => {
   if (!confirm('Delete ALL payments and learned categories from this phone? Export a CSV first if you want a backup.')) return;
   txns = []; rules = {}; save(); render(); toast('All data deleted');
@@ -895,8 +1056,8 @@ async function pullSync(manual){
     // Saved on the phone first, then tell the mailbox to delete them.
     if (ids.length) await api('/ack', {method: 'POST', body: JSON.stringify({ids})});
     sync.last = Date.now(); sync.lastError = ''; store.set('kh_sync', sync);
-    const n = res.added.length;
-    if (n && manual) showAdded(res);
+    const n = res.added.filter(x => !x.skip).length;
+    if (res.added.length && manual) showAdded(res);
     else if (n) toast(`✅ ${n} new payment${n === 1 ? '' : 's'} synced`);
     else if (manual) toast(bad ? `${bad} message${bad === 1 ? '' : 's'} couldn’t be unlocked` : 'All caught up — nothing new');
   } catch(e){
@@ -941,7 +1102,7 @@ setInterval(renderSync, 30 * 1000);
 /* ---------- Updates ---------- */
 // Bump APP_VERSION with every release. When the app is opened or brought back
 // from the background it checks GitHub; if a newer version is there it reloads.
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 $('#appVersion').textContent = 'Version ' + APP_VERSION;
 let swReg = null;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
