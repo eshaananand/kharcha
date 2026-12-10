@@ -751,10 +751,12 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 function cardList(){ const c = store.get('cardlens_v1', null); return c && c.cards ? Object.values(c.cards) : []; }
 function cardLabel(c){ const b = typeof bankByKey === 'function' ? bankByKey(c.bank).name : c.bank; return (c.nick || (b + (c.variant ? ' ' + c.variant : ''))) + ' ••' + c.last4; }
 function fillCardPick(row, sel, via, current){
-  const show = via === 'Credit card' || via === 'Card';
+  const show = via === 'Credit card' || via === 'Debit card' || via === 'Card';
   $(row).style.display = show ? 'block' : 'none';
   if (!show) return;
-  const cards = cardList(), el = $(sel);
+  // credit payments offer credit cards, debit payments offer debit cards, plain 'Card' offers both
+  const want = via === 'Debit card' ? 'debit' : via === 'Credit card' ? 'credit' : '';
+  const cards = cardList().filter(c => !want || (c.kind || 'credit') === want), el = $(sel);
   el.innerHTML = `<option value="">${cards.length ? 'Not one of my tracked cards' : 'Add your cards in the Cards side first'}</option>` + cards.map(c => `<option value="${esc(c.id)}">${esc(cardLabel(c))}</option>`).join('');
   const last = store.get('kh_lastcard', '');
   const pick = current !== undefined ? current : (cards.some(c => c.id === last) ? last : (cards.length === 1 ? cards[0].id : ''));
@@ -935,7 +937,7 @@ $('#sVia').onchange = () => fillCardPick('#sCardRow', '#sCard', $('#sVia').value
 $('#mAdd').onclick = () => {
   const amount = parseFloat($('#mAmt').value);
   if (!(amount > 0)) return toast('Enter an amount');
-  const onCard = $('#mVia').value === 'Credit card' ? $('#mCard').value : '';
+  const onCard = ($('#mVia').value === 'Credit card' || $('#mVia').value === 'Debit card') ? $('#mCard').value : '';
   if (onCard) store.set('kh_lastcard', onCard);
   txns.push({id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), amount, shop: $('#mName').value.trim() || $('#mVia').value, date: $('#mDate').value || todayISO(), time: '', type: $('#mVia').value, category: $('#mCat').value, needsReview: false, skip: false, note: '', raw: '', ref: '', source: 'manual', added: Date.now(), card: onCard});
   const name = $('#mName').value.trim(), cat = $('#mCat').value, remember = name && $('#mRemember').checked;
@@ -1102,7 +1104,7 @@ setInterval(renderSync, 30 * 1000);
 /* ---------- Updates ---------- */
 // Bump APP_VERSION with every release. When the app is opened or brought back
 // from the background it checks GitHub; if a newer version is there it reloads.
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 $('#appVersion').textContent = 'Version ' + APP_VERSION;
 let swReg = null;
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
