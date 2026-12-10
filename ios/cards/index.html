@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://gmail.googleapis.com; worker-src 'self' blob:; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://gmail.googleapis.com; worker-src 'self' blob:; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Cards · Kharcha</title>
 <meta name="theme-color" content="#0b0f14">
@@ -89,6 +89,9 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 .modes{flex:0 0 100%;display:flex;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin-bottom:4px}
 .modes a{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
 .modes a.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+[hidden]{display:none!important}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}.check input{width:auto;margin:0}
+.secret .num{font-size:22px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums;margin:6px 0 12px}
 </style>
 </head>
 <body>
@@ -97,6 +100,8 @@ nav.tabs .i{font-size:21px;line-height:1.1}
 <script src="banks.js"></script>
 <script src="parse.js"></script>
 <script src="gmail.js"></script>
+<script src="scan.js"></script>
+<script src="vault.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

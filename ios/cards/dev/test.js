@@ -72,3 +72,16 @@ assert.strictEqual(globalThis.bankOf('HDFC Bank <alerts@hdfcbank.net>').key, 'hd
 assert.strictEqual(globalThis.bankOf('alerts@axis.bank.in').key, 'axis');
 assert.strictEqual(globalThis.bankOf('"HDFC Bank" <promo@random-shop.com>'), null);
 console.log('all parser checks passed');
+
+// Card scan text reading (the photo-to-text step is the Tesseract library; this checks what we keep)
+require('../scan.js');
+const { parseCardText } = globalThis.CardScan;
+let c = parseCardText('HDFC BANK\nRegalia Gold\n4111 1111 1111 1111\nVALID FROM 08/24 VALID THRU 08/29\nESHAAN A\nVISA Signature');
+assert.strictEqual(c.bank, 'hdfc'); assert.strictEqual(c.last4, '1111'); assert.strictEqual(c.sure, true);
+assert.strictEqual(c.expiry, '08/29'); assert.ok(/Regalia Gold/.test(c.variant));
+assert.ok(!JSON.stringify(c).includes('4111 1111') && !JSON.stringify(c).includes('41111111'), 'full number must not be returned');
+c = parseCardText('ICICI Bank Sapphiro XXXX XXXX XXXX 9876');
+assert.strictEqual(c.bank, 'icici'); assert.strictEqual(c.last4, '9876'); assert.strictEqual(c.sure, false);
+c = parseCardText('some shop receipt 1234 5678');
+assert.strictEqual(c.bank, null); assert.strictEqual(c.last4, null);
+console.log('card scan checks passed');
