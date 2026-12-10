@@ -1,8 +1,8 @@
-// node dev/test-vault.js — encryption checks for the locked card details (passcode path).
+// node tests/cards/test-vault.js — encryption checks for the locked card details (passcode path).
 const assert = require('assert');
 const mem = {};
 globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
-require('../vault.js');
+require('../../ios/cards/vault.js');
 const V = globalThis.Vault;
 (async () => {
   assert.strictEqual(V.exists(), false);

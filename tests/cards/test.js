@@ -1,5 +1,5 @@
 // node dev/test.js — parser checks against synthetic layouts (not real bank statements).
-require('../banks.js'); require('../parse.js');
+require('../../ios/cards/banks.js'); require('../../ios/cards/parse.js');
 const assert = require('assert');
 const { parseStatement, parseAlert, itemsToLines, categorize } = globalThis.CL;
 
@@ -74,7 +74,7 @@ assert.strictEqual(globalThis.bankOf('"HDFC Bank" <promo@random-shop.com>'), nul
 console.log('all parser checks passed');
 
 // Card scan text reading (the photo-to-text step is the Tesseract library; this checks what we keep)
-require('../scan.js');
+require('../../ios/cards/scan.js');
 const { parseCardText } = globalThis.CardScan;
 let c = parseCardText('HDFC BANK\nRegalia Gold\n4111 1111 1111 1111\nVALID FROM 08/24 VALID THRU 08/29\nESHAAN A\nVISA Signature');
 assert.strictEqual(c.bank, 'hdfc'); assert.strictEqual(c.last4, '1111'); assert.strictEqual(c.sure, true);
