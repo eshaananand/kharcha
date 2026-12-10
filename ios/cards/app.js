@@ -88,8 +88,8 @@
     return (DAILY = out);
   }
   function view(card) {
-    const st = stmtsOf(card.id), L = st[0] || null, t = today();
-    const limit = card.limit || (st.find(s => s.limit) || {}).limit || null;
+    const debit = card.kind === 'debit';   // debit cards have no bill, statement day or due date
+    const st = debit ? [] : stmtsOf(card.id), L = st[0] || null, t = today();
     const since = L ? L.date : '0000-00-00';
     // spends not yet on a statement: alert emails plus the ones you typed in
     const fresh = Object.keys(S.alerts).filter(k => S.alerts[k].c === card.id && S.alerts[k].d > since)
@@ -98,11 +98,11 @@
       if (x.c === card.id && x.d > since && !fresh.some(a => !/^k:/.test(a.id) && a.a === x.a && Math.abs(dayDiff(a.d, x.d)) <= 1)) fresh.push(x);
     }
     fresh.sort((a, b) => a.d < b.d ? 1 : -1);
-    const cycleDay = card.cycleDay || (L ? +L.date.slice(8) : null);
+    const cycleDay = debit ? null : card.cycleDay || (L ? +L.date.slice(8) : null);
     let un = fresh, bill = 0, paid = false, dueDate = null, lastStmt = L ? L.date : null, base = 0;
     if (L) {
       bill = L.totalDue || 0; paid = !!L.paid; dueDate = L.dueDate;
-      base = (L.limit && L.available != null) ? Math.max(0, L.limit - L.available) : bill;
+      base = bill;
       if (paid) base = Math.max(0, base - bill);
     } else if (cycleDay) {   // no statement: work the cycle out from the statement day
       lastStmt = prevDay(cycleDay, t);
@@ -112,12 +112,12 @@
       paid = card.paidFor === lastStmt;
       base = paid ? 0 : bill;
     }
-    if (!dueDate && card.dueDay && lastStmt) dueDate = nextDay(card.dueDay, lastStmt);
+    if (debit) un = fresh.filter(a => a.d.slice(0, 7) === t.slice(0, 7));   // debit: just this month's spends
+    if (!debit && !dueDate && card.dueDay && lastStmt) dueDate = nextDay(card.dueDay, lastStmt);
     const unbilled = un.reduce((x, a) => x + a.a, 0);
     const used = base + unbilled;
     return {
-      card, bank: bankByKey(card.bank), st, L, limit, un, fresh, unbilled, used,
-      util: limit ? used / limit : null, over: limit ? Math.max(0, used - limit) : 0,
+      card, debit, bank: bankByKey(card.bank), st, L, un, fresh, unbilled, used,
       cycleDay, nextStmt: cycleDay ? nextDay(cycleDay, t) : null, lastStmt, bill, paid,
       dueOpen: bill > 0 && !paid, dueDate, dueIn: dueDate ? dayDiff(dueDate, t) : null,
       points: L ? L.points : null, name: card.nick || (bankByKey(card.bank).name + (card.variant ? ' ' + card.variant : ''))
@@ -313,46 +313,42 @@
   }
 
   // ---------- rendering ----------
-  const utilClass = u => u == null ? '' : u > 1 ? 'bad' : u > 0.3 ? 'warn' : 'ok';
   const dot = bank => '<span class="dot" style="background:' + bank.color + '"></span>';
 
   function cardTile(v) {
-    const pct = v.util == null ? null : Math.round(v.util * 100);
     let due = '<span class="muted">No bill pending</span>';
     if (v.dueOpen) due = '<b>' + inr(v.bill) + '</b> due ' + (v.dueDate ? fmtD(v.dueDate) + ' <span class="' + (v.dueIn < 0 ? 'badtxt' : v.dueIn <= 5 ? 'warntxt' : 'muted') + '">(' + inDays(v.dueIn) + ')</span>' : '');
-    else if (!v.L && v.dueDate && !v.paid) due = 'Bill due ' + fmtD(v.dueDate) + ' <span class="' + (v.dueIn <= 5 ? 'warntxt' : 'muted') + '">(' + inDays(v.dueIn) + ')</span>';
+    else if (!v.L && v.dueDate && !v.paid && v.dueIn >= 0) due = 'Bill due ' + fmtD(v.dueDate) + ' <span class="' + (v.dueIn <= 5 ? 'warntxt' : 'muted') + '">(' + inDays(v.dueIn) + ')</span>';
     return '<button class="card" data-act="card" data-id="' + esc(v.card.id) + '">' +
-      '<div class="row">' + dot(v.bank) + '<b>' + esc(v.name) + '</b><span class="muted">•••• ' + esc(v.card.last4) + '</span><span class="right ' + utilClass(v.util) + 'txt">' + (pct == null ? '' : pct + '% used') + '</span></div>' +
-      (v.limit ? '<div class="bar"><i class="' + utilClass(v.util) + '" style="width:' + Math.min(100, pct) + '%"></i></div>' : '') +
-      '<div class="row small"><span>' + (v.limit ? inr(v.used) + ' of ' + inr(v.limit) : 'Limit not known yet') + '</span>' + (v.over ? '<span class="right badtxt">Over limit by ' + inr(v.over) + '</span>' : v.limit ? '<span class="right muted">' + inr(v.limit - v.used) + ' free</span>' : '') + '</div>' +
+      '<div class="row">' + dot(v.bank) + '<b>' + esc(v.name) + '</b><span class="muted">•••• ' + esc(v.card.last4) + '</span><span class="right tag">' + (v.debit ? 'Debit' : 'Credit') + '</span></div>' +
+      (v.debit ? '<div class="row small muted"><span>Spent this month</span><span class="right">' + inr(v.unbilled) + '</span></div></button>' :
       '<div class="row small"><span>' + due + '</span></div>' +
       '<div class="row small muted"><span>' + (v.nextStmt ? 'Next statement ' + fmtD(v.nextStmt) : 'Billing date not known') + '</span><span class="right">Since last bill ' + inr(v.unbilled) + '</span></div>' +
-      '</button>';
+      '</button>');
   }
 
   function homeView() {
     const vs = views();
     if (!vs.length) {
-      return '<section class="panel"><h2>Start here</h2><p>Add a card with its limit, statement day and due day. The app then tracks every date for you.</p>' +
+      return '<section class="panel"><h2>Start here</h2><p>Add your credit and debit cards. For credit cards, add the statement day and due day and the app tracks every date for you.</p>' +
         '<div class="btns"><button class="btn" data-act="addcard">💳 Add a card</button><button class="btn ghost" data-act="upload">📄 Add a statement PDF</button></div>' +
         '<p class="small muted">Optional: connect Gmail in Settings to fill bills and spends in automatically for banks that email statements.</p></section>';
     }
     const open = vs.filter(v => v.dueOpen);
     const totalDue = open.reduce((s, v) => s + v.bill, 0);
     const next = open.filter(v => v.dueDate).sort((a, b) => a.dueIn - b.dueIn)[0];
-    const lim = vs.filter(v => v.limit);
-    const tl = lim.reduce((s, v) => s + v.limit, 0), tu = lim.reduce((s, v) => s + v.used, 0);
+    const sinceBills = vs.filter(v => !v.debit).reduce((s, v) => s + v.unbilled, 0);
     const mon = monthly()[today().slice(0, 7)];
     const np = Object.keys(S.pending).length;
     return '<div class="btns top"><button class="btn" data-act="addspend">➕ Add spend</button><button class="btn ghost" data-act="addcard">💳 Add card</button><button class="btn ghost" data-act="upload">📄 Add statement</button></div>' +
       '<section class="panel"><div class="muted small">Total due on your cards</div><div class="big">' + inr(totalDue) + '</div>' +
       '<div class="small muted">' + (next ? 'Next bill: ' + fmtD(next.dueDate) + ' (' + inDays(next.dueIn) + ')' : 'Nothing pending') + '</div>' +
-      '<div class="grid3"><div class="stat"><div class="v ' + utilClass(tl ? tu / tl : null) + 'txt">' + (tl ? Math.round(tu / tl * 100) + '%' : '—') + '</div><div class="l">Limit used</div></div>' +
+      '<div class="grid3"><div class="stat"><div class="v">' + inr(sinceBills) + '</div><div class="l">Since last bills</div></div>' +
       '<div class="stat"><div class="v">' + inr(mon ? mon.total : 0) + '</div><div class="l">This month</div></div>' +
       '<div class="stat"><div class="v">' + vs.length + '</div><div class="l">Card' + (vs.length === 1 ? '' : 's') + '</div></div></div></section>' +
       (np ? '<button class="note action" data-act="pending">' + np + ' locked statement' + (np === 1 ? '' : 's') + ' need a password. Tap to unlock.</button>' : '') +
       '<section>' + vs.map(cardTile).join('') + '</section>' +
-      '<p class="muted small center">Above 30% usage can pull a credit score down. ' + (S.lastSync ? 'Last sync ' + new Date(S.lastSync).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : '') + '</p>';
+      '<p class="muted small center">' + (S.lastSync ? 'Last sync ' + new Date(S.lastSync).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : '') + '</p>';
   }
 
   function barRows(rows, max, act) {
@@ -416,9 +412,7 @@
     const v = view(card);
     return '<div class="sheet-h"><div class="row">' + dot(v.bank) + '<b>' + esc(v.name) + '</b><span class="muted">•••• ' + esc(card.last4) + '</span><button class="ibtn" data-act="secret" data-id="' + esc(id) + '" aria-label="Show card number, CVV and expiry">i</button></div><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="kv">' +
-      '<div><span>Credit limit</span><b>' + inr(v.limit) + '</b></div>' +
-      '<div><span>Used now (estimate)</span><b class="' + utilClass(v.util) + 'txt">' + inr(v.used) + (v.util != null ? ' · ' + Math.round(v.util * 100) + '%' : '') + '</b></div>' +
-      '<div><span>Over limit</span><b class="' + (v.over ? 'badtxt' : '') + '">' + (v.over ? inr(v.over) : 'No') + '</b></div>' +
+      (v.debit ? '<div><span>Card type</span><b>Debit card</b></div><div><span>Spent this month</span><b>' + inr(v.unbilled) + '</b></div></div>' : '<div><span>Owed now (estimate)</span><b>' + inr(v.used) + '</b></div>' +
       '<div><span>Last bill</span><b>' + (v.L || v.cycleDay ? inr(v.bill) + (v.paid ? ' (paid)' : '') : '—') + '</b></div>' +
       '<div><span>Minimum due</span><b>' + inr(v.L ? v.L.minDue : null) + '</b></div>' +
       '<div><span>Due date</span><b>' + fmtD(v.dueDate) + (v.dueOpen && v.dueIn != null ? ' (' + inDays(v.dueIn) + ')' : '') + '</b></div>' +
@@ -426,18 +420,19 @@
       '<div><span>Next statement</span><b>' + fmtD(v.nextStmt) + '</b></div>' +
       '<div><span>Spent since last bill</span><b>' + inr(v.unbilled) + '</b></div>' +
       '<div><span>Reward points</span><b>' + (v.points != null ? v.points.toLocaleString('en-IN') : '—') + '</b></div>' +
-      '</div>' +
+      '</div>') +
       (v.cycleDay ? '<p class="small muted">Spends made just after the ' + ord(v.cycleDay) + ' get the longest interest-free period on this card.</p>' : '') +
       ((v.L && v.L.totalDue > 0) || (!v.L && v.cycleDay) ? '<div class="btns"><button class="btn" data-act="paid" data-id="' + esc(id) + '">' + (v.paid ? 'Mark last bill as unpaid' : 'Mark last bill as paid') + '</button></div>' : '') +
       (v.cycleDay ? '<div class="btns"><button class="btn ghost" data-act="ics" data-id="' + esc(id) + '">Add these dates to my Calendar</button></div>' : '') +
-      (v.un.length ? '<h3>Since last bill</h3>' + v.un.slice(0, 30).map(a => txRow(CATMETA[a.k] ? a.k : CL.categorize(a.m), a.m, fmtD(a.d) + (/^k:/.test(a.id) ? ' · from Daily' : ''), inr(a.a) + (/^m/.test(a.id) ? ' <button class="x" data-act="delspend" data-id="' + esc(a.id) + '" aria-label="Remove">×</button>' : ''))).join('') : '') +
+      (v.un.length ? '<h3>' + (v.debit ? 'This month' : 'Since last bill') + '</h3>' + v.un.slice(0, 30).map(a => txRow(CATMETA[a.k] ? a.k : CL.categorize(a.m), a.m, fmtD(a.d) + (/^k:/.test(a.id) ? ' · from Daily' : ''), inr(a.a) + (/^m/.test(a.id) ? ' <button class="x" data-act="delspend" data-id="' + esc(a.id) + '" aria-label="Remove">×</button>' : ''))).join('') : '') +
       (v.st.length ? '<h3>Statements</h3>' + v.st.map(s => '<div class="tx"><div><b>' + fmtD(s.date) + ' ' + s.date.slice(0, 4) + '</b><small>Due ' + fmtD(s.dueDate) + ' · spends ' + inr(s.spend) + ' · ' + (s.txns || []).length + ' lines</small></div><span>' + inr(s.totalDue) + '</span></div>').join('') : '') +
       '<h3>Edit</h3><form data-form="savecard" data-id="' + esc(id) + '">' +
       '<label>Nickname<input name="nick" value="' + esc(card.nick || '') + '" placeholder="' + esc(v.bank.name) + '"></label>' +
       '<label>Card name (needed for card benefits)<input name="variant" value="' + esc(card.variant || '') + '" placeholder="e.g. Regalia Gold, Sapphiro, Cashback"></label>' +
-      '<label>Credit limit override (₹)<input name="limit" type="number" min="0" value="' + esc(card.limit || '') + '" placeholder="' + esc(v.limit || '') + '"></label>' +
+      '<label>Card type<select name="kind" data-kind><option value="credit"' + (v.debit ? '' : ' selected') + '>Credit card</option><option value="debit"' + (v.debit ? ' selected' : '') + '>Debit card</option></select></label>' +
+      '<div data-creditonly' + (v.debit ? ' hidden' : '') + '>' +
       '<label>Statement day of month<select name="cycleDay">' + dayOptions(card.cycleDay, v.cycleDay ? 'Auto (' + v.cycleDay + ')' : 'Not set') + '</select></label>' +
-      '<label>Due day of month<select name="dueDay">' + dayOptions(card.dueDay, v.dueDate ? 'Auto (' + (+v.dueDate.slice(8)) + ')' : 'Not set') + '</select></label>' +
+      '<label>Due day of month<select name="dueDay">' + dayOptions(card.dueDay, v.dueDate ? 'Auto (' + (+v.dueDate.slice(8)) + ')' : 'Not set') + '</select></label></div>' +
       '<div class="btns"><button class="btn">Save</button><button type="button" class="btn danger" data-act="delcard\" data-id="' + esc(id) + '">Remove card</button></div></form>';
   }
   function dayOptions(sel, blank) {
@@ -449,14 +444,15 @@
     return '<div class="sheet-h"><b>Add a card</b><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="btns"><label class="btn ghost">📷 Scan card<input type="file" accept="image/*" capture="environment" data-scan hidden></label></div>' +
       '<p class="small muted" id="scanMsg">Scan reads the card on this phone; the photo is not kept. The card number, CVV and expiry are saved only on this phone, encrypted, and shown only when you tap ⓘ on the card.</p>' +
-      '<form data-form="addcard"><label>Bank<select name="bank">' + bankOptions() + '</select></label>' +
-      '<label>Card name<input name="variant" maxlength="40" placeholder="e.g. Regalia Gold, Cashback, Select"></label>' +
+      '<form data-form="addcard">' + '<label>Card type<select name="kind" data-kind><option value="credit"' + (false ? '' : ' selected') + '>Credit card</option><option value="debit"' + (false ? ' selected' : '') + '>Debit card</option></select></label>' +
+      '<label>Bank<select name="bank">' + bankOptions() + '</select></label>' +
+      '<label>Card name<input name="variant" maxlength="40" placeholder="e.g. Regalia Gold, Platinum Debit"></label>' +
       '<label>Card number (full number, or just the last 4 digits)<input name="number" inputmode="numeric" autocomplete="off" maxlength="23" required></label>' +
       '<div class="two"><label>Expiry (MM/YY)<input name="expiry" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08/29" pattern="(0[1-9]|1[0-2])/[0-9]{2}"></label>' +
       '<label>CVV<input name="cvv" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{3,4}"></label></div>' +
-      '<label>Credit limit (₹)<input name="limit" type="number" min="0" inputmode="numeric"></label>' +
-      '<label>Statement day of month (bill is generated)<select name="cycleDay" required>' + dayOptions(null, 'Choose a day') + '</select></label>' +
-      '<label>Due day of month (pay by)<select name="dueDay">' + dayOptions(null, 'Not set') + '</select></label>' +
+      '<div data-creditonly>' +
+      '<label>Statement day of month, optional (bill is generated)<select name="cycleDay">' + dayOptions(null, 'Not set') + '</select></label>' +
+      '<label>Due day of month, optional (pay by)<select name="dueDay">' + dayOptions(null, 'Not set') + '</select></label></div>' +
       '<div class="btns"><button class="btn">Add card</button></div></form>';
   }
   function uploadSheet() {
@@ -668,10 +664,10 @@
       if (digits.length < 4 || (digits.length > 4 && digits.length < 12) || digits.length > 19) { status('Enter the full card number, or just its last 4 digits.'); return; }
       if (cvv && !/^\d{3,4}$/.test(cvv)) { status('CVV is 3 or 4 digits.'); return; }
       const c = ensureCard(String(d.get('bank')), last4);
-      if (+d.get('limit')) c.limit = +d.get('limit');
-      if (+d.get('cycleDay')) c.cycleDay = Math.min(31, +d.get('cycleDay'));
+      c.kind = d.get('kind') === 'debit' ? 'debit' : 'credit';
+      if (c.kind === 'credit' && +d.get('cycleDay')) c.cycleDay = Math.min(31, +d.get('cycleDay'));
       const vn = String(d.get('variant') || '').trim().slice(0, 40); if (vn) c.variant = vn;
-      if (+d.get('dueDay')) c.dueDay = Math.min(31, +d.get('dueDay'));
+      if (c.kind === 'credit' && +d.get('dueDay')) c.dueDay = Math.min(31, +d.get('dueDay'));
       if (/^(0[1-9]|1[0-2])\/\d{2}$/.test(String(d.get('expiry') || ''))) c.expiry = String(d.get('expiry'));
       status('Card added.'); ui.tab = 'home'; ui.sheet = null;
       if (digits.length >= 12 || cvv) {   // sensitive details: saved encrypted, never in the normal card data
@@ -683,9 +679,9 @@
       const c = S.cards[id]; if (!c) return;
       c.nick = String(d.get('nick') || '').trim().slice(0, 30);
       c.variant = String(d.get('variant') || '').trim().slice(0, 40);
-      c.limit = +d.get('limit') || null;
-      c.cycleDay = +d.get('cycleDay') ? Math.min(31, +d.get('cycleDay')) : null;
-      c.dueDay = +d.get('dueDay') ? Math.min(31, +d.get('dueDay')) : null;
+      c.kind = d.get('kind') === 'debit' ? 'debit' : 'credit'; delete c.limit;
+      c.cycleDay = c.kind === 'credit' && +d.get('cycleDay') ? Math.min(31, +d.get('cycleDay')) : null;
+      c.dueDay = c.kind === 'credit' && +d.get('dueDay') ? Math.min(31, +d.get('dueDay')) : null;
     } else if (kind === 'addspend') {
       const amt = +d.get('amt'), cid = String(d.get('card')), dt = String(d.get('date') || today());
       if (!(amt > 0) || !S.cards[cid] || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) { status('Enter an amount and pick a card.'); return; }
@@ -698,6 +694,12 @@
     } else if (kind === 'pw') { submitPassword(id, String(d.get('pw') || '')); return; }
     else if (kind === 'upload') { const file = d.get('file'); if (file && file.size) uploadPdf(file, String(d.get('bank'))); return; }
     save(); render();
+  });
+
+  // Debit cards have no statement or due day: hide those fields when Debit is chosen.
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t.matches || !t.matches('select[data-kind]')) return;
+    const box = t.form && t.form.querySelector('[data-creditonly]'); if (box) box.hidden = t.value === 'debit';
   });
 
   // Typing helpers: expiry becomes MM/YY as you type 4 digits; the full number is spaced in 4s.
