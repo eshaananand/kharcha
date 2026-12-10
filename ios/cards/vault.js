@@ -6,6 +6,10 @@
 //   - optionally under a key that only Face ID / Touch ID can produce (a passkey with the WebAuthn PRF
 //     extension). Without your face or the passcode the stored data cannot be decrypted.
 // The unwrapped key lives in memory only while the details are on screen.
+//
+// Adding a card must not need an unlock, so the vault also has a "drop box": a public key stored in the
+// open, whose private half is encrypted under the vault key. New details are encrypted with the public
+// key (anyone can put in, only an unlock can take out) and moved under the vault key on first view.
 (function (G) {
   const KEY = 'cardlens_vault', ITER = 600000;
   const subtle = G.crypto.subtle;
@@ -41,10 +45,30 @@
     return new Uint8Array(out);
   }
 
+  const RSA = { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+  async function makeDropBox(v, key) {
+    const pair = await subtle.generateKey(RSA, true, ['encrypt', 'decrypt']);
+    v.pub = await subtle.exportKey('jwk', pair.publicKey);
+    v.priv = await seal(key, new Uint8Array(await subtle.exportKey('pkcs8', pair.privateKey)));
+    v.inbox = v.inbox || {};
+  }
+
   const Vault = {
     exists() { return !!load(); },
     hasFaceId() { const v = load(); return !!(v && v.prf); },
-    has(cardId) { const v = load(); return !!(v && v.items && v.items[cardId]); },
+    has(cardId) { const v = load(); return !!(v && ((v.items && v.items[cardId]) || (v.inbox && v.inbox[cardId]))); },
+    canAddLocked() { const v = load(); return !!(v && v.pub); },
+    // Saves details for a card without unlocking: encrypted with the public key, readable only after an unlock.
+    async addLocked(cardId, obj) {
+      const v = load(); if (!v || !v.pub) throw new Error('Not set up');
+      const pub = await subtle.importKey('jwk', v.pub, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+      v.inbox = v.inbox || {};
+      v.inbox[cardId] = b64(await subtle.encrypt({ name: 'RSA-OAEP' }, pub, enc.encode(JSON.stringify(obj))));
+      delete v.items[cardId];
+      store(v);
+    },
+    // Older vaults have no drop box yet; make one the first time they are unlocked.
+    async ensureDropBox(key) { const v = load(); if (v && !v.pub) { await makeDropBox(v, key); store(v); } },
     faceIdPossible() { return !!(G.PublicKeyCredential && G.navigator && G.navigator.credentials); },
 
     // First-time setup. Returns { key, raw } where raw (the vault key bytes) is only for enableFaceId right after.
@@ -52,8 +76,10 @@
       if (load()) throw new Error('Already set up');
       const raw = rand(32), salt = rand(16);
       const v = { v: 1, pin: Object.assign({ salt: b64(salt), iter: ITER }, await seal(await passKey(passcode, salt, ITER), raw)), prf: null, items: {} };
+      const key = await aesKey(raw);
+      await makeDropBox(v, key);
       store(v);
-      return { key: await aesKey(raw), raw };
+      return { key, raw };
     },
     async unlockWithPasscode(passcode, wantRaw) {
       const v = load(); if (!v) throw new Error('Not set up');
@@ -98,9 +124,19 @@
     },
     disableFaceId() { const v = load(); if (v) { v.prf = null; store(v); } },
 
-    async put(key, cardId, obj) { const v = load(); v.items[cardId] = await seal(key, enc.encode(JSON.stringify(obj))); store(v); },
-    async get(key, cardId) { const v = load(); if (!v || !v.items[cardId]) return null; return JSON.parse(dec.decode(await open(key, v.items[cardId]))); },
-    remove(cardId) { const v = load(); if (v && v.items[cardId]) { delete v.items[cardId]; store(v); } },
+    async put(key, cardId, obj) { const v = load(); v.items[cardId] = await seal(key, enc.encode(JSON.stringify(obj))); if (v.inbox) delete v.inbox[cardId]; store(v); },
+    async get(key, cardId) {
+      const v = load(); if (!v) return null;
+      if (v.inbox && v.inbox[cardId]) {   // move it out of the drop box and under the vault key
+        const priv = await subtle.importKey('pkcs8', await open(key, v.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+        const obj = JSON.parse(dec.decode(await subtle.decrypt({ name: 'RSA-OAEP' }, priv, unb64(v.inbox[cardId]))));
+        await Vault.put(key, cardId, obj);
+        return obj;
+      }
+      if (!v.items[cardId]) return null;
+      return JSON.parse(dec.decode(await open(key, v.items[cardId])));
+    },
+    remove(cardId) { const v = load(); if (!v) return; if (v.items[cardId] || (v.inbox && v.inbox[cardId])) { delete v.items[cardId]; if (v.inbox) delete v.inbox[cardId]; store(v); } },
     wipe() { G.localStorage.removeItem(KEY); }
   };
   G.Vault = Vault;

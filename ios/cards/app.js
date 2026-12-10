@@ -454,7 +454,7 @@
   function cardSheet(id) {
     const card = S.cards[id]; if (!card) return '';
     const v = view(card);
-    return '<div class="sheet-h"><div class="row">' + dot(v.bank) + '<b>' + esc(v.name) + '</b><span class="muted">•••• ' + esc(card.last4) + '</span></div><button class="x" data-act="close" aria-label="Close">×</button></div>' +
+    return '<div class="sheet-h"><div class="row">' + dot(v.bank) + '<b>' + esc(v.name) + '</b><span class="muted">•••• ' + esc(card.last4) + '</span><button class="ibtn" data-act="secret" data-id="' + esc(id) + '" aria-label="Show card number, CVV and expiry">i</button></div><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="kv">' +
       '<div><span>Credit limit</span><b>' + inr(v.limit) + '</b></div>' +
       '<div><span>Used now (estimate)</span><b class="' + utilClass(v.util) + 'txt">' + inr(v.used) + (v.util != null ? ' · ' + Math.round(v.util * 100) + '%' : '') + '</b></div>' +
@@ -466,9 +466,7 @@
       '<div><span>Next statement</span><b>' + fmtD(v.nextStmt) + '</b></div>' +
       '<div><span>Spent since last bill</span><b>' + inr(v.unbilled) + '</b></div>' +
       '<div><span>Reward points</span><b>' + (v.points != null ? v.points.toLocaleString('en-IN') : '—') + '</b></div>' +
-      (card.expiry ? '<div><span>Card expires</span><b>' + esc(card.expiry) + '</b></div>' : '') +
       '</div>' +
-      '<div class="btns"><button class="btn ghost" data-act="secret" data-id="' + esc(id) + '">🔒 ' + (Vault.has(id) ? 'Show card number & CVV' : 'Add card number & CVV') + '</button></div>' +
       (v.cycleDay ? '<p class="small muted">Spends made just after the ' + ord(v.cycleDay) + ' get the longest interest-free period on this card.</p>' : '') +
       ((v.L && v.L.totalDue > 0) || (!v.L && v.cycleDay) ? '<div class="btns"><button class="btn" data-act="paid" data-id="' + esc(id) + '">' + (v.paid ? 'Mark last bill as unpaid' : 'Mark last bill as paid') + '</button></div>' : '') +
       (v.cycleDay ? '<div class="btns"><button class="btn ghost" data-act="ics" data-id="' + esc(id) + '">Add these dates to my Calendar</button></div>' : '') +
@@ -478,22 +476,27 @@
       '<label>Nickname<input name="nick" value="' + esc(card.nick || '') + '" placeholder="' + esc(v.bank.name) + '"></label>' +
       '<label>Card name (needed for card benefits)<input name="variant" value="' + esc(card.variant || '') + '" placeholder="e.g. Regalia Gold, Sapphiro, Cashback"></label>' +
       '<label>Credit limit override (₹)<input name="limit" type="number" min="0" value="' + esc(card.limit || '') + '" placeholder="' + esc(v.limit || '') + '"></label>' +
-      '<label>Statement day override<input name="cycleDay" type="number" min="1" max="31" value="' + esc(card.cycleDay || '') + '" placeholder="' + esc(v.cycleDay || '') + '"></label>' +
-      '<label>Expiry, optional (MM/YY)<input name="expiry" inputmode="numeric" maxlength="5" placeholder="08/29" value="' + esc(card.expiry || '') + '"></label>' +
-      '<label>Due day of month<input name="dueDay" type="number" min="1" max="31" value="' + esc(card.dueDay || '') + '" placeholder="' + esc(v.dueDate ? +v.dueDate.slice(8) : '') + '"></label>' +
+      '<label>Statement day of month<select name="cycleDay">' + dayOptions(card.cycleDay, v.cycleDay ? 'Auto (' + v.cycleDay + ')' : 'Not set') + '</select></label>' +
+      '<label>Due day of month<select name="dueDay">' + dayOptions(card.dueDay, v.dueDate ? 'Auto (' + (+v.dueDate.slice(8)) + ')' : 'Not set') + '</select></label>' +
       '<div class="btns"><button class="btn">Save</button><button type="button" class="btn danger" data-act="delcard\" data-id="' + esc(id) + '">Remove card</button></div></form>';
+  }
+  function dayOptions(sel, blank) {
+    let h = '<option value="">' + esc(blank) + '</option>';
+    for (let d = 1; d <= 31; d++) h += '<option value="' + d + '"' + (+sel === d ? ' selected' : '') + '>' + d + '</option>';
+    return h;
   }
   function addCardSheet() {
     return '<div class="sheet-h"><b>Add a card</b><button class="x" data-act="close" aria-label="Close">×</button></div>' +
       '<div class="btns"><label class="btn ghost">📷 Scan card<input type="file" accept="image/*" capture="environment" data-scan hidden></label></div>' +
-      '<p class="small muted" id="scanMsg">Scan reads the card on this phone and fills in the bank, card name and last 4 digits. The full number and CVV are never saved, and the photo is not kept.</p>' +
+      '<p class="small muted" id="scanMsg">Scan reads the card on this phone; the photo is not kept. The card number, CVV and expiry are saved only on this phone, encrypted, and shown only when you tap ⓘ on the card.</p>' +
       '<form data-form="addcard"><label>Bank<select name="bank">' + bankOptions() + '</select></label>' +
       '<label>Card name<input name="variant" maxlength="40" placeholder="e.g. Regalia Gold, Cashback, Select"></label>' +
-      '<label>Last 4 digits<input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>' +
-      '<label>Expiry, optional (MM/YY)<input name="expiry" inputmode="numeric" maxlength="5" placeholder="08/29" pattern="(0[1-9]|1[0-2])/[0-9]{2}"></label>' +
+      '<label>Card number (full number, or just the last 4 digits)<input name="number" inputmode="numeric" autocomplete="off" maxlength="23" required></label>' +
+      '<div class="two"><label>Expiry (MM/YY)<input name="expiry" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08/29" pattern="(0[1-9]|1[0-2])/[0-9]{2}"></label>' +
+      '<label>CVV<input name="cvv" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{3,4}"></label></div>' +
       '<label>Credit limit (₹)<input name="limit" type="number" min="0" inputmode="numeric"></label>' +
-      '<label>Statement day of month (bill is generated)<input name="cycleDay" type="number" min="1" max="31" inputmode="numeric" required></label>' +
-      '<label>Due day of month (pay by)<input name="dueDay" type="number" min="1" max="31" inputmode="numeric"></label>' +
+      '<label>Statement day of month (bill is generated)<select name="cycleDay" required>' + dayOptions(null, 'Choose a day') + '</select></label>' +
+      '<label>Due day of month (pay by)<select name="dueDay">' + dayOptions(null, 'Not set') + '</select></label>' +
       '<div class="btns"><button class="btn">Add card</button></div></form>';
   }
   function uploadSheet() {
@@ -528,6 +531,7 @@
     a.download = 'card-dates-' + v.card.last4 + '.ics'; a.click();
   }
   // ---------- locked card details (full number, CVV): see vault.js ----------
+  let pending = null;   // { id, data }: details typed in Add card, in memory only until they are saved encrypted
   let sec = null;   // { id, mode: 'setup' | 'locked' | 'view' | 'edit', key, data, msg, timer }  (memory only)
   const group4 = n => String(n).replace(/(.{4})/g, '$1 ').trim();
   function lockSecret() { if (sec) { clearTimeout(sec.timer); sec = null; } if (ui.sheet === 'secret') ui.sheet = null; }
@@ -540,6 +544,9 @@
     sec.key = key; sec.msg = '';
     sec.data = Vault.has(sec.id) ? await Vault.get(key, sec.id) : null;
     sec.mode = sec.data ? 'view' : 'edit';
+    await Vault.ensureDropBox(key);
+    if (pending && pending.id === sec.id) { await Vault.put(key, sec.id, pending.data); sec.data = pending.data; sec.mode = 'view'; sec.msg = 'Saved. From now on new cards are locked without asking.'; }
+    pending = null;
     clearTimeout(sec.timer); sec.timer = setTimeout(() => { lockSecret(); status('Card details hidden again.'); render(); }, 60000);
     render();
   }
@@ -553,7 +560,7 @@
     const head = '<div class="sheet-h"><div class="row">' + dot(v.bank) + '<b>' + esc(v.name) + '</b><span class="muted">•••• ' + esc(card.last4) + '</span></div><button class="x" data-act="close" aria-label="Close">×</button></div>';
     const msg = sec.msg ? '<p class="small warntxt">' + esc(sec.msg) + '</p>' : '';
     if (sec.mode === 'setup') {
-      return head + '<p class="small muted">The full card number and CVV are saved only on this phone, encrypted. They are never sent anywhere. Choose a passcode that opens them. If you forget it, the saved details cannot be recovered.</p>' + msg +
+      return head + '<p class="small muted">The full card number and CVV are saved only on this phone, encrypted. They are never sent anywhere. Choose a passcode that opens them when you tap ⓘ; you only do this once. If you forget it, the saved details cannot be recovered.</p>' + msg +
         '<form data-form="vsetup"><label>Passcode (at least 6 characters)<input name="p1" type="password" minlength="6" autocomplete="new-password" required></label>' +
         '<label>Passcode again<input name="p2" type="password" minlength="6" autocomplete="new-password" required></label>' +
         (Vault.faceIdPossible() ? '<label class="check"><input type="checkbox" name="face" checked> Also unlock with Face ID</label>' : '') +
@@ -566,14 +573,16 @@
     }
     if (sec.mode === 'view') {
       const d = sec.data;
-      return head + msg + '<div class="secret"><div class="num">' + esc(group4(d.number)) + '</div><div class="kv"><div><span>Expiry</span><b>' + esc(card.expiry || '—') + '</b></div><div><span>CVV</span><b>' + esc(d.cvv || '—') + '</b></div><div><span>Name on card</span><b>' + esc(d.name || '—') + '</b></div></div></div>' +
+      return head + msg + '<div class="secret"><div class="num">' + esc(d.number ? group4(d.number) : '•••• ' + card.last4) + '</div><div class="kv"><div><span>Expiry</span><b>' + esc(card.expiry || '—') + '</b></div><div><span>CVV</span><b>' + esc(d.cvv || '—') + '</b></div><div><span>Name on card</span><b>' + esc(d.name || '—') + '</b></div></div></div>' +
         '<p class="small muted">Hides itself after 60 seconds, or when you leave the app.</p>' +
-        '<div class="btns"><button class="btn" data-act="vcopy">Copy number</button><button class="btn ghost" data-act="vedit">Edit</button><button class="btn ghost" data-act="close">Lock</button></div>';
+        '<div class="btns">' + (d.number ? '<button class="btn" data-act="vcopy">Copy number</button>' : '') + '<button class="btn ghost" data-act="vedit">Edit</button><button class="btn ghost" data-act="close">Lock</button></div>';
     }
-    const d = sec.data || {};
-    return head + msg + '<form data-form="vsave"><label>Full card number<input name="number" inputmode="numeric" autocomplete="off" maxlength="23" value="' + esc(d.number ? group4(d.number) : '') + '" required></label>' +
+    const d = sec.data || (sec.prefill ? { number: sec.prefill } : {});
+    return head + msg + '<div class="btns"><label class="btn ghost">📷 Scan card front<input type="file" accept="image/*" capture="environment" data-scan="full" hidden></label></div>' +
+      '<p class="small muted" id="scanMsg">Scan fills in the number and expiry here; they are saved only in the locked, encrypted store. Type the CVV yourself.</p>' +
+      '<form data-form="vsave"><label>Full card number<input name="number" inputmode="numeric" autocomplete="cc-number" maxlength="23" value="' + esc(d.number ? group4(d.number) : '') + '" required></label>' +
       '<label>CVV<input name="cvv" inputmode="numeric" autocomplete="off" maxlength="4" value="' + esc(d.cvv || '') + '"></label>' +
-      '<label>Expiry (MM/YY)<input name="expiry" inputmode="numeric" maxlength="5" placeholder="08/29" value="' + esc(card.expiry || '') + '"></label>' +
+      '<label>Expiry (MM/YY)<input name="expiry" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08/29" value="' + esc(card.expiry || '') + '"></label>' +
       '<label>Name on card<input name="name" maxlength="40" autocomplete="off" value="' + esc(d.name || '') + '"></label>' +
       '<div class="btns"><button class="btn">Save, locked</button>' + (Vault.has(sec.id) ? '<button type="button" class="btn danger" data-act="vremove">Remove these details</button>' : '') + '</div></form>';
   }
@@ -639,7 +648,7 @@
       case 'sync': sync(); return;
       case 'card': ui.sheet = id; break;
       case 'pending': ui.sheet = 'pending'; break;
-      case 'close': lockSecret(); ui.sheet = null; break;
+      case 'close': lockSecret(); if (pending) status('The number and CVV were not saved. Tap ⓘ on the card to add them.'); pending = null; ui.sheet = null; break;
       case 'secret': openSecret(id); break;
       case 'vface': faceUnlock(); return;
       case 'vedit': if (sec) sec.mode = 'edit'; break;
@@ -656,7 +665,7 @@
       }
       case 'pickcat': { const f = el.closest('form'); f.cat.value = id; f.querySelectorAll('.catgrid button').forEach(b => b.classList.toggle('on', b === el)); return; }
       case 'addspend': ui.sheet = 'addspend'; break;
-      case 'addcard': ui.sheet = 'addcard'; break;
+      case 'addcard': pending = null; ui.sheet = 'addcard'; break;
       case 'upload': ui.sheet = 'upload'; break;
       case 'delspend': delete S.alerts[id]; save(); break;
       case 'ics': if (S.cards[id]) downloadIcs(view(S.cards[id])); return;
@@ -695,8 +704,10 @@
       S.days = Math.max(30, Math.min(400, +d.get('days') || 120));
       status('Saved.');
     } else if (kind === 'addcard') {
-      const last4 = String(d.get('last4') || '');
-      if (!/^\d{4}$/.test(last4)) { status('Enter the last 4 digits of the card.'); return; }
+      const digits = String(d.get('number') || '').replace(/\D/g, ''), cvv = String(d.get('cvv') || '').trim();
+      const last4 = digits.slice(-4);
+      if (digits.length < 4 || (digits.length > 4 && digits.length < 12) || digits.length > 19) { status('Enter the full card number, or just its last 4 digits.'); return; }
+      if (cvv && !/^\d{3,4}$/.test(cvv)) { status('CVV is 3 or 4 digits.'); return; }
       const c = ensureCard(String(d.get('bank')), last4);
       if (+d.get('limit')) c.limit = +d.get('limit');
       if (+d.get('cycleDay')) c.cycleDay = Math.min(31, +d.get('cycleDay'));
@@ -704,6 +715,11 @@
       if (+d.get('dueDay')) c.dueDay = Math.min(31, +d.get('dueDay'));
       if (/^(0[1-9]|1[0-2])\/\d{2}$/.test(String(d.get('expiry') || ''))) c.expiry = String(d.get('expiry'));
       status('Card added.'); ui.tab = 'home'; ui.sheet = null;
+      if (digits.length >= 12 || cvv) {   // sensitive details: saved encrypted, never in the normal card data
+        const data = { number: digits.length >= 12 ? digits : '', cvv, name: '' };
+        if (Vault.canAddLocked()) { save(); Vault.addLocked(c.id, data).then(() => { status('Card added. Number and CVV are locked on this phone.'); render(); }, () => { status('Card added, but the number and CVV could not be saved.'); render(); }); render(); return; }
+        pending = { id: c.id, data }; save(); openSecret(c.id); render(); return;   // first time: choose the passcode that locks them
+      }
     } else if (kind === 'savecard') {
       const c = S.cards[id]; if (!c) return;
       c.nick = String(d.get('nick') || '').trim().slice(0, 30);
@@ -711,7 +727,6 @@
       c.limit = +d.get('limit') || null;
       c.cycleDay = +d.get('cycleDay') ? Math.min(31, +d.get('cycleDay')) : null;
       c.dueDay = +d.get('dueDay') ? Math.min(31, +d.get('dueDay')) : null;
-      c.expiry = /^(0[1-9]|1[0-2])\/\d{2}$/.test(String(d.get('expiry') || '')) ? String(d.get('expiry')) : '';
     } else if (kind === 'addspend') {
       const amt = +d.get('amt'), cid = String(d.get('card')), dt = String(d.get('date') || today());
       if (!(amt > 0) || !S.cards[cid] || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) { status('Enter an amount and pick a card.'); return; }
@@ -726,20 +741,42 @@
     save(); render();
   });
 
+  // Typing helpers: expiry becomes MM/YY as you type 4 digits; the full number is spaced in 4s.
+  document.addEventListener('input', e => {
+    const t = e.target; if (!t.matches) return;
+    if (t.matches('input[name="expiry"]')) {
+      let d = t.value.replace(/\D/g, '').slice(0, 4);
+      if (/^[2-9]/.test(d)) d = ('0' + d).slice(0, 4);
+      const back = e.inputType && e.inputType.indexOf('delete') === 0;
+      t.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : (d.length === 2 && !back ? d + '/' : d);
+    } else if (t.matches('form[data-form="vsave"] input[name="number"], form[data-form="addcard"] input[name="number"]')) {
+      t.value = group4(t.value.replace(/\D/g, '').slice(0, 19));
+    }
+  });
+
   // Scan card: photo -> text on this phone -> fill the add-card form. Nothing is saved until "Add card".
   document.addEventListener('change', async e => {
     const inp = e.target;
     if (!inp.matches || !inp.matches('[data-scan]') || !inp.files || !inp.files[0]) return;
     const msg = $('#scanMsg'), say = t => { if (msg) msg.textContent = t; };
     const file = inp.files[0]; inp.value = '';
-    say('Reading the card… the first scan takes a little longer.');
+    say('Reading the card… the first scan takes longer while the reader loads.');
     try {
-      const r = await CardScan.scanCard(file, p => say('Reading the card… ' + Math.round(p * 100) + '%'));
+      const wantFull = inp.dataset.scan === 'full';
+      const r = await CardScan.scanCard(file, null, { full: true });
+
+      if (wantFull) {
+        const vf = document.querySelector('form[data-form="vsave"]'); if (!vf || !sec || sec.mode !== 'edit') return;
+        if (r.number) vf.number.value = group4(r.number);
+        if (r.expiry) vf.expiry.value = r.expiry;
+        say(r.number ? 'Found the number' + (r.expiry ? ' and expiry' : '') + '. Check every digit against the card, then add the CVV.' : 'Could not read the number. Try again closer, in good light with no glare, or type it in.');
+        return;
+      }
       const f = document.querySelector('form[data-form="addcard"]'); if (!f) return;
       const got = [], miss = [];
       if (r.bank) { f.bank.value = r.bank; got.push(bankByKey(r.bank).name); } else miss.push('bank');
       if (r.variant) { f.variant.value = r.variant; got.push(r.variant); } else miss.push('card name');
-      if (r.last4) { f.last4.value = r.last4; got.push('ending ' + r.last4 + (r.sure ? '' : ' (please check)')); } else miss.push('last 4 digits');
+      if (r.number) { f.number.value = group4(r.number); got.push('number ending ' + r.last4); } else if (r.last4) { f.number.value = r.last4; got.push('last 4 digits ' + r.last4 + ' (type the full number if you want it saved)'); } else miss.push('card number');
       if (r.expiry) { f.expiry.value = r.expiry; got.push('expires ' + r.expiry); }
       say((got.length ? 'Found: ' + got.join(' · ') + '. ' : 'Could not read the card. ') + (miss.length ? 'Type in the ' + miss.join(', ') + '. ' : '') + 'Check everything before saving. Tip: good light, card flat, no glare.');
     } catch (err) { say('Scan did not work (' + (err && err.message || 'unknown error') + '). You can type the details in.'); }

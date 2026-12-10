@@ -85,3 +85,14 @@ assert.strictEqual(c.bank, 'icici'); assert.strictEqual(c.last4, '9876'); assert
 c = parseCardText('some shop receipt 1234 5678');
 assert.strictEqual(c.bank, null); assert.strictEqual(c.last4, null);
 console.log('card scan checks passed');
+
+// scan: reader mistakes and a number glued to other digits
+const { findNumber } = globalThis.CardScan;
+assert.strictEqual(findNumber(['4111 1111 1111 1111']), '4111111111111111');
+assert.strictEqual(findNumber(['4lll llll llll llll', '4111 1111 1111 1111']), '4111111111111111');
+assert.strictEqual(findNumber(['5500 0000 0000 OOO4']), '5500000000000004');
+assert.strictEqual(findNumber(['4111\n1111\n1111\n1111\n08/29']), '4111111111111111');
+assert.strictEqual(findNumber(['hello world 1234 5678']), null);
+c = parseCardText('AXIS BANK Magnus', ['4111 1111 1111 1111 12/30']);
+assert.strictEqual(c.last4, '1111'); assert.strictEqual(c.expiry, '12/30'); assert.strictEqual(c.bank, 'axis');
+console.log('scan number checks passed');
