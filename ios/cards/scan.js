@@ -1,8 +1,7 @@
-// Card scan. A photo of the card is turned into text ON THIS PHONE (bundled Tesseract, no upload).
+// Card scan. A photo of the card is turned into text ON THIS PHONE (bundled PaddleOCR models, no upload).
 // Only the bank, card name, last 4 digits and expiry month are handed back. The full card number is
 // used for one check and then dropped; the CVV is never looked for. The photo itself is not stored.
 (function (G) {
-  const BASE = typeof location !== 'undefined' ? new URL('vendor/tess/', location.href).href : '';
 
   const BANK_WORDS = [
     ['hdfc', /hdfc/i], ['icici', /icici/i], ['sbi', /sbi\s*card|\bsbi\b/i], ['axis', /axis/i], ['kotak', /kotak/i], ['idfc', /idfc/i],
@@ -20,19 +19,38 @@
     return s % 10 === 0;
   }
 
-  function parseCardText(text) {
+  // Letters the reader often gives back in place of digits on a card
+  const FIX = { O: '0', o: '0', D: '0', Q: '0', I: '1', l: '1', '|': '1', i: '1', Z: '2', z: '2', S: '5', s: '5', B: '8', G: '6', b: '6' };
+  // Looks through one or more readings of the card for a 15/16-digit number that passes the card checksum.
+  function findNumber(texts) {
+    for (const t of [].concat(texts)) {
+      const flat = String(t || '').replace(/\s+/g, ' ');
+      const runs = flat.match(/[0-9OoDQIli|ZzSsBGb](?:[ .\-]{0,2}[0-9OoDQIli|ZzSsBGb]){11,24}/g) || [];
+      for (const r of runs) {
+        if ((r.match(/\d/g) || []).length < 10) continue;          // mostly real digits, not a word
+        const d = r.replace(/[ .\-]/g, '').replace(/[^0-9]/g, c => FIX[c] || '');
+        if ((d.length === 16 || d.length === 15) && luhn(d)) return d;
+        for (const n of [16, 15]) for (let i = 0; i + n <= d.length && d.length <= 24; i++) {   // number glued to other digits
+          const w = d.slice(i, i + n);
+          if (/^[2-6]/.test(w) && luhn(w)) return w;
+        }
+      }
+    }
+    return null;
+  }
+
+  function parseCardText(text, more) {
     const flat = String(text || '').replace(/[|]/g, ' ').replace(/\s+/g, ' ');
     const out = { bank: null, variant: '', last4: null, expiry: '', sure: false };
 
-    // card number: 15-16 digits that pass the card checksum; keep only the last 4
-    const runs = flat.match(/\d(?:[ \-]?\d){12,18}/g) || [];
-    for (const r of runs) {
-      const d = r.replace(/\D/g, '');
-      if ((d.length === 16 || d.length === 15) && luhn(d)) { out.last4 = d.slice(-4); out.sure = true; break; }
-    }
+    const full = findNumber([text].concat(more || []));
+    if (full) { out.last4 = full.slice(-4); out.sure = true; }
     if (!out.last4) {   // masked card ("XXXX 1234") or a number the reader got partly wrong
-      const m = /[Xx*•]{2,}[ \-]?(\d{4})\b/.exec(flat) || /\b\d{4}[ \-]\d{4}[ \-]\d{4}[ \-](\d{4})\b/.exec(flat);
-      if (m) out.last4 = m[1];
+      const all = [flat].concat((more || []).map(t => String(t || '').replace(/\s+/g, ' ')));
+      for (const f of all) {
+        const m = /[Xx*•]{2,}[ \-]?(\d{4})\b/.exec(f) || /\b\d{4}[ \-]\d{4}[ \-]\d{4}[ \-](\d{4})\b/.exec(f);
+        if (m) { out.last4 = m[1]; break; }
+      }
     }
 
     for (const [key, re] of BANK_WORDS) if (re.test(flat)) { out.bank = key; break; }
@@ -40,7 +58,8 @@
     // expiry: the latest MM/YY on the card (a card may also print "valid from")
     let best = -1, em;
     const er = /\b(0[1-9]|1[0-2])\s?[\/\-]\s?(\d{2})\b/g;
-    while ((em = er.exec(flat))) { const v = +em[2] * 12 + +em[1]; if (v > best) { best = v; out.expiry = em[1] + '/' + em[2]; } }
+    const expSrc = [flat].concat(more || []).join(' ').replace(/\s+/g, ' ');
+    while ((em = er.exec(expSrc))) { const v = +em[2] * 12 + +em[1]; if (v > best) { best = v; out.expiry = em[1] + '/' + em[2]; } }
 
     const seen = [];
     let pm; PRODUCT.lastIndex = 0;
@@ -49,37 +68,46 @@
     return out;
   }
 
-  let loading = null;
-  function loadLib() {
-    if (G.Tesseract) return Promise.resolve();
-    if (!loading) loading = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = BASE + 'tesseract.min.js';
-      s.onload = res; s.onerror = () => { loading = null; rej(new Error('The text reader could not be loaded')); };
-      document.head.appendChild(s);
-    });
-    return loading;
-  }
-  async function toCanvas(file) {
+  async function toBlob(file) {
     const url = URL.createObjectURL(file);
     try {
       const img = new Image(); img.src = url; await img.decode();
-      const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return c;
+      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+      c.width = c.height = 0;
+      if (!blob) throw new Error('The photo could not be opened');
+      return blob;
     } finally { URL.revokeObjectURL(url); }
   }
-  async function scanCard(file, onProgress) {
-    await loadLib();
-    const canvas = await toCanvas(file);
-    const worker = await G.Tesseract.createWorker('eng', 1, {
-      workerPath: BASE + 'worker.min.js', corePath: BASE.replace(/\/$/, ''), langPath: BASE.replace(/\/$/, ''), workerBlobURL: false, gzip: true,
-      logger: m => { if (onProgress && m.status === 'recognizing text') onProgress(m.progress); }
+  // The reader lives in a hidden page of its own (scanframe.html); it is removed again after each scan.
+  function readLines(blob) {
+    return new Promise((resolve, reject) => {
+      const id = 's' + Date.now() + Math.random().toString(36).slice(2);
+      const frame = document.createElement('iframe');
+      frame.hidden = true; frame.setAttribute('aria-hidden', 'true'); frame.src = 'scanframe.html';
+      const done = (fn, v) => { clearTimeout(timer); removeEventListener('message', onMsg); frame.remove(); fn(v); };
+      const timer = setTimeout(() => done(reject, new Error('The card reader took too long')), 90000);
+      function onMsg(e) {
+        if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+        if (e.data.cardscan === 'ready') frame.contentWindow.postMessage({ cardscan: id, blob }, location.origin);
+        else if (e.data.cardscan === id) e.data.error ? done(reject, new Error(e.data.error)) : done(resolve, e.data.lines || []);
+      }
+      addEventListener('message', onMsg);
+      frame.onerror = () => done(reject, new Error('The card reader could not be loaded'));
+      document.body.appendChild(frame);
     });
-    try { const r = await worker.recognize(canvas); return parseCardText(r.data.text); }
-    finally { try { await worker.terminate(); } catch (e) { /* ignore */ } canvas.width = canvas.height = 0; }
   }
-  G.CardScan = { scanCard, parseCardText };
+  // opts.full: also hand back the whole card number (only used by the locked details form, which encrypts it).
+  async function scanCard(file, onProgress, opts) {
+    const blob = await toBlob(file);
+    const lines = (await readLines(blob)).filter(l => l.text && l.mean > 0.5).map(l => l.text);
+    const text = lines.join('\n');
+    const out = parseCardText(text);
+    if (opts && opts.full) { const num = findNumber([text]); if (num) out.number = num; }
+    return out;
+  }
+  G.CardScan = { scanCard, parseCardText, findNumber };
 })(typeof window !== 'undefined' ? window : globalThis);

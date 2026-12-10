@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The card reader runs in this separate hidden page. Its library needs 'unsafe-eval', which the main
+     Cards page does not allow, so it is kept apart here. This page can only load files from the app
+     itself and has nowhere to send anything: connect-src is the app's own address (and data: for the library's built-in parts) only. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' data:; img-src blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Card reader</title>
+</head>
+<body>
+<script src="vendor/paddle/paddle.min.js"></script>
+<script src="scanframe.js"></script>
+</body>
+</html>
