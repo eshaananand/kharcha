@@ -312,45 +312,6 @@
     save(); render();
   }
 
-  // ---------- demo data ----------
-  function loadDemo() {
-    S = Object.assign(blank(), { clientId: S.clientId, demo: true });
-    const now = new Date();
-    const shift = n => { const d = new Date(now); d.setDate(d.getDate() + n); return localISO(d); };
-    const mk = (bank, last4, limit, stmtAgo, due, pts, shops) => {
-      const c = ensureCard(bank, last4);
-      for (let k = 0; k < 4; k++) {
-        const sd = shift(-stmtAgo - 30 * k);
-        const txns = shops.map((s, i) => ({ d: shift(-stmtAgo - 30 * k - 2 - i * 3), m: s[0], a: Math.round(s[1] * (0.7 + ((k * 7 + i * 3) % 6) / 10)), cr: 0 }));
-        const spend = txns.reduce((a, t) => a + t.a, 0);
-        S.stmts[c.id + '|' + sd] = { c: c.id, date: sd, dueDate: shift(-stmtAgo - 30 * k + 20), totalDue: k ? spend : due, minDue: Math.round((k ? spend : due) * 0.05), limit, available: limit - (k ? spend : due), points: pts, txns, spend, msg: null, paid: k > 0 };
-      }
-      return c;
-    };
-    const a = mk('hdfc', '4821', 300000, 12, 48250, 6420, [['SWIGGY BANGALORE', 1450], ['AMAZON PAY INDIA', 8999], ['INDIGO AIRLINES', 12400], ['BPCL FUEL STATION', 3200], ['NETFLIX', 649], ['BIGBASKET', 4100], ['MYNTRA DESIGNS', 5600]]);
-    const b = mk('icici', '7730', 150000, 24, 128400, 2110, [['FLIPKART INTERNET', 54000], ['ZOMATO LTD', 2100], ['UBER INDIA', 1800], ['APOLLO PHARMACY', 950], ['MAKEMYTRIP', 38500], ['BLINKIT', 2600]]);
-    const c = mk('sbi', '0915', 80000, 5, 9300, 880, [['AIRTEL POSTPAID', 999], ['SPOTIFY', 119], ['DMART AVENUE', 3600], ['IRCTC', 1450], ['BOOKMYSHOW', 780]]);
-    const pnb = ensureCard('pnb', '3310');
-    Object.assign(pnb, { variant: 'Select', limit: 100000, cycleDay: +shift(-8).slice(8), dueDay: +shift(12).slice(8) });
-    S.alerts.mdemo1 = { c: pnb.id, d: shift(-2), a: 1850, m: 'Petrol' };
-    S.alerts.mdemo2 = { c: pnb.id, d: shift(-5), a: 4200, m: 'Dinner' };
-    S.alerts.mdemo3 = { c: pnb.id, d: shift(-15), a: 12600, m: 'Flight tickets' };
-    let n = 0;
-    const al = (card, ago, amt, m) => { S.alerts['demo' + (n++)] = { c: card.id, d: shift(-ago), a: amt, m }; };
-    al(a, 2, 2340, 'ZOMATO LTD'); al(a, 5, 15999, 'CROMA RETAIL'); al(a, 9, 870, 'UBER INDIA');
-    al(b, 3, 21500, 'AMAZON PAY INDIA'); al(b, 10, 6400, 'IKEA INDIA'); al(b, 15, 3100, 'HPCL FUEL');
-    al(c, 1, 450, 'BLINKIT'); al(c, 3, 1299, 'PVR INOX');
-    S.offers = [
-      { id: 'd1', bank: 'hdfc', sec: ['Movies'], s: 'Buy 1 Get 1 on movie tickets this month', sn: 'Book on BookMyShow with your HDFC Bank Credit Card. One free ticket per month, up to ₹250.', d: shift(-1) },
-      { id: 'd2', bank: 'icici', sec: ['Flights'], s: 'Flat 12% off on domestic flights every Tuesday', sn: 'Use your ICICI Bank Credit Card on MakeMyTrip. Max discount ₹1,800.', d: shift(-3) },
-      { id: 'd3', bank: 'sbi', sec: ['Dining'], s: '5X reward points on dining in December', sn: 'Earn accelerated reward points on restaurant spends with your SBI Card.', d: shift(-6) },
-      { id: 'd4', bank: 'hdfc', sec: ['Dining'], s: 'Up to 25% off at partner restaurants', sn: 'Pay your bill through Swiggy Dineout with your HDFC Bank Credit Card.', d: shift(-8) },
-      { id: 'd5', bank: 'icici', sec: [], s: 'Convert your big spends to EMI at special rates', sn: 'Your recent transaction is eligible for conversion into easy EMIs.', d: shift(-9) }
-    ];
-    log('Loaded demo data');
-    save();
-  }
-
   // ---------- rendering ----------
   const utilClass = u => u == null ? '' : u > 1 ? 'bad' : u > 0.3 ? 'warn' : 'ok';
   const dot = bank => '<span class="dot" style="background:' + bank.color + '"></span>';
@@ -373,7 +334,7 @@
     const vs = views();
     if (!vs.length) {
       return '<section class="panel"><h2>Start here</h2><p>Add a card with its limit, statement day and due day. The app then tracks every date for you.</p>' +
-        '<div class="btns"><button class="btn" data-act="addcard">💳 Add a card</button><button class="btn ghost" data-act="upload">📄 Add a statement PDF</button></div><div class="btns"><button class="btn ghost" data-act="demo">Try with demo data</button></div>' +
+        '<div class="btns"><button class="btn" data-act="addcard">💳 Add a card</button><button class="btn ghost" data-act="upload">📄 Add a statement PDF</button></div>' +
         '<p class="small muted">Optional: connect Gmail in Settings to fill bills and spends in automatically for banks that email statements.</p></section>';
     }
     const open = vs.filter(v => v.dueOpen);
@@ -383,8 +344,7 @@
     const tl = lim.reduce((s, v) => s + v.limit, 0), tu = lim.reduce((s, v) => s + v.used, 0);
     const mon = monthly()[today().slice(0, 7)];
     const np = Object.keys(S.pending).length;
-    return (S.demo ? '<div class="note">Showing demo data. Erase it in Settings before your first real sync.</div>' : '') +
-      '<div class="btns top"><button class="btn" data-act="addspend">➕ Add spend</button><button class="btn ghost" data-act="addcard">💳 Add card</button><button class="btn ghost" data-act="upload">📄 Add statement</button></div>' +
+    return '<div class="btns top"><button class="btn" data-act="addspend">➕ Add spend</button><button class="btn ghost" data-act="addcard">💳 Add card</button><button class="btn ghost" data-act="upload">📄 Add statement</button></div>' +
       '<section class="panel"><div class="muted small">Total due on your cards</div><div class="big">' + inr(totalDue) + '</div>' +
       '<div class="small muted">' + (next ? 'Next bill: ' + fmtD(next.dueDate) + ' (' + inDays(next.dueIn) + ')' : 'Nothing pending') + '</div>' +
       '<div class="grid3"><div class="stat"><div class="v ' + utilClass(tl ? tu / tl : null) + 'txt">' + (tl ? Math.round(tu / tl * 100) + '%' : '—') + '</div><div class="l">Limit used</div></div>' +
@@ -446,7 +406,7 @@
       '<p class="small ' + (con ? 'oktxt' : 'muted') + '">' + (con ? 'Connected (read-only).' : 'Not connected.') + '</p></form></section>' +
 
       '<section class="panel"><h2>Data</h2><p class="small muted">Everything is stored only in this browser on this device, including PDF passwords you enter.</p>' +
-      '<div class="btns"><button class="btn ghost" data-act="export">Export backup</button><button class="btn ghost" data-act="demo">Load demo data</button><button class="btn danger" data-act="erase">Erase everything</button></div></section>' +
+      '<div class="btns"><button class="btn ghost" data-act="export">Export backup</button><button class="btn danger" data-act="erase">Erase everything</button></div></section>' +
       (Vault.exists() ? '<section class="panel"><h2>Locked card details</h2><p class="small muted">Card numbers and CVVs are encrypted on this phone' + (Vault.hasFaceId() ? ' and open with Face ID or your passcode.' : ' and open with your passcode.') + ' They are not part of the backup export.</p><div class="btns"><button class="btn danger" data-act="vwipe">Remove all locked details</button></div></section>' : '') +
       '<section class="panel"><h2>Activity</h2><pre class="log">' + esc(S.log.join('\n') || 'Nothing yet.') + '</pre></section>';
   }
@@ -680,7 +640,6 @@
         if (!S.clientId) { status('Paste your Google Client ID and tap Save first.'); break; }
         Gmail.connect(S.clientId); return;
       case 'disconnect': Gmail.disconnect(); status('Disconnected.'); break;
-      case 'demo': loadDemo(); ui.tab = 'home'; status('Demo data loaded.'); break;
       case 'erase':
         if (!confirm('Erase all cards, statements and saved PDF passwords from this device? This cannot be undone.')) return;
         S = Object.assign(blank(), { clientId: S.clientId }); Vault.wipe(); save(); status('Erased.'); ui.tab = 'home'; break;
@@ -783,6 +742,17 @@
   });
 
   // ---------- boot ----------
+  // The old "demo data" button is gone. If it was ever used on this device, take out exactly what it made
+  // (four made-up cards with their bills, spends and offers) and leave everything else alone.
+  if (S.demo) {
+    const gone = { 'hdfc:4821': 1, 'icici:7730': 1, 'sbi:0915': 1, 'pnb:3310': 1 };
+    for (const id of Object.keys(gone)) if (!Vault.has(id)) delete S.cards[id]; else delete gone[id];
+    for (const k of Object.keys(S.stmts)) if (gone[S.stmts[k].c]) delete S.stmts[k];
+    for (const k of Object.keys(S.alerts)) if (gone[S.alerts[k].c] || /^m?demo\d+$/.test(k)) delete S.alerts[k];
+    S.offers = (S.offers || []).filter(o => !/^d[1-5]$/.test(o.id));
+    S.log = (S.log || []).filter(l => !/demo/i.test(typeof l === 'string' ? l : JSON.stringify(l)));
+    S.demo = false; save();
+  }
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
   if (new URLSearchParams(location.search).has('add')) ui.sheet = 'addspend';
   const r = Gmail.handleRedirect();
